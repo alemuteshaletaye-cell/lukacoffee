@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ሉካ ካፌ - Luka Coffee | Specialty Roast, Hero Showcase &amp; Smart Cafe OS</title>
+  <meta name="theme-color" content="#060911" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            luka: {
+              50: '#f8f6f2',
+              100: '#efeae1',
+              200: '#dfd5c5',
+              300: '#cf9e61',
+              400: '#d9a86c',
+              500: '#b88346',
+              600: '#8c6130',
+              700: '#1c2436',
+              800: '#121826',
+              900: '#0a0e17',
+              950: '#060911'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Ethiopic:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --gold: #cf9e61;
+      --obsidian: #060911;
+      --surface: #f7f4ef;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(1100px 520px at 88% -4%, rgba(207, 158, 97, 0.14), transparent 62%),
+        radial-gradient(900px 480px at -8% 12%, rgba(10, 14, 23, 0.06), transparent 58%),
+        var(--surface);
+      color: #0f172a;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ===== LUKA COFFEE HERO SLIDER ===== */
+    .lk-hero {
+      position: relative;
+      width: 100%;
+      height: calc(100dvh - 96px);
+      min-height: 520px;
+      max-height: 860px;
+      overflow: hidden;
+      background: #ffffff;
+      color: #060911;
+      transition: background-color 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+    .lk-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.75s ease, visibility 0.75s ease;
+    }
+    .lk-slide.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
+    .lk-slide.is-leaving {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .lk-art {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .lk-art img, .lk-art video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    }
+    @media (max-width: 768px) {
+      .lk-art img, .lk-art video {
+        object-fit: contain;
+        top: -7%;
+      }
+    }
+    .lk-slide.is-active .lk-art img,
+    .lk-slide.is-active .lk-art video {
+      transform: scale(1);
+    }
+    .lk-slide:not(.is-active) .lk-art img {
+      transform: scale(1.05);
+    }
+    .lk-slide.has-dark-bottom .lk-art::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6,9,17,0.28) 0%, rgba(6,9,17,0) 42%, rgba(6,9,17,0.78) 100%);
+      pointer-events: none;
+    }
+    .lk-slide.has-light-bottom .lk-art::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 45%, rgba(255,255,255,0.9) 100%);
+      pointer-events: none;
+    }
+
+    /* Bottom-Centered Hero Copy + Staggered Motion */
+    .lk-copy {
+      position: absolute;
+      left: 50%;
+      bottom: clamp(46px, 7vh, 76px);
+      transform: translateX(-50%);
+      width: min(92vw, 760px);
+      text-align: center;
+      z-index: 5;
+    }
+    .lk-tag {
+      display: inline-block;
+      font-size: clamp(11px, 1.1vw, 12.5px);
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.55s ease 0.08s, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
+    }
+    .lk-title {
+      font-weight: 900;
+      font-size: clamp(32px, 5.4vw, 66px);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0 0 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.24em;
+    }
+    .lk-word {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(26px) scale(0.96);
+      transition: opacity 0.6s ease, transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .lk-desc {
+      font-size: clamp(13px, 1.35vw, 15.5px);
+      line-height: 1.55;
+      margin: 0 auto 18px;
+      max-width: 540px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease 0.24s, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.24s;
+    }
+    .lk-cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.6s ease 0.32s, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.32s;
+    }
+    .lk-slide.is-active .lk-tag,
+    .lk-slide.is-active .lk-word,
+    .lk-slide.is-active .lk-desc,
+    .lk-slide.is-active .lk-cta-row {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .lk-slide.is-leaving .lk-tag,
+    .lk-slide.is-leaving .lk-word,
+    .lk-slide.is-leaving .lk-desc,
+    .lk-slide.is-leaving .lk-cta-row {
+      opacity: 0 !important;
+      transition: none !important;
+    }
+    .lk-dashes {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 6;
+    }
+    .lk-dash {
+      width: 32px;
+      height: 4px;
+      border-radius: 999px;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      background: rgba(148, 163, 184, 0.42);
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+    .lk-dash.is-active {
+      width: 54px;
+      background: #cf9e61;
+    }
+
+    /* Luka Brand Surfaces matching Logo & Hero */
+    .lk-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(6, 9, 17, 0.92);
+      backdrop-filter: blur(18px) saturate(1.3);
+      color: #f8f6f2;
+      border-bottom: 1px solid rgba(207, 158, 97, 0.22);
+    }
+    .brand-gradient {
+      background: linear-gradient(135deg, #121826 0%, #060911 100%);
+      border: 1px solid rgba(207, 158, 97, 0.24);
+    }
+    .brand-gradient-gold {
+      background: linear-gradient(135deg, #d9a86c 0%, #b88346 100%);
+      color: #060911;
+    }
+    .brand-gradient-dark {
+      background: linear-gradient(135deg, #0a0e17 0%, #04060b 100%);
+    }
+    .cat-btn {
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 4px 12px -6px rgba(6, 9, 17, 0.14);
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+    }
+    .cat-btn.active {
+      background: #060911;
+      color: #cf9e61;
+      border-color: #cf9e61;
+      box-shadow: 0 10px 22px -10px rgba(6, 9, 17, 0.65);
+    }
+    .tip-btn {
+      background: transparent;
+      color: #334155;
+      min-height: 40px;
+    }
+    .tip-btn.active {
+      background: #060911 !important;
+      color: #cf9e61 !important;
+    }
+    .dk-cashier-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1rem;
+      border-radius: 0.85rem;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #334155;
+      transition: all 0.16s ease;
+      min-height: 42px;
+    }
+    .dk-cashier-tab.is-active {
+      background: #060911;
+      color: #cf9e61;
+      box-shadow: 0 6px 16px -6px rgba(6, 9, 17, 0.45);
+    }
+    .dk-pay-copy-btn.is-copied {
+      background: #047857 !important;
+      color: #ffffff !important;
+    }
+    @media (max-width: 768px) {
+      button, input, select, textarea { font-size: 14px; }
+      .nav-tab { padding: 8px 14px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Slim Top Announcement Strip -->
+  <div class="brand-gradient-dark text-luka-100 text-[11px] sm:text-xs py-1.5 px-4 text-center font-medium flex flex-wrap items-center justify-center gap-2 border-b border-luka-300/15">
+    <span class="inline-flex items-center gap-1.5">
+      <svg class="w-3.5 h-3.5 text-luka-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+      <strong>ሉካ ካፌ (Luka Coffee) — ትኩስ የኢትዮጵያ ቡና፣ ኮልድ ብሩ እና ቁርስ በሰዓቱ እናቀርባለን!</strong>
+    </span>
+    <span class="text-luka-300 font-bold">· 0981135201</span>
+  </div>
+
+  <!-- Sticky Navigation Header with Custom Luka Coffee Crest Logo -->
+  <header class="lk-topbar shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0 cursor-pointer" onclick="switchTab('customer')">
+        <div class="h-10 sm:h-11 px-2.5 rounded-xl bg-[#f7f4ef] border border-luka-300/50 flex items-center justify-center shadow-inner shrink-0">
+          <svg class="h-8 sm:h-9 w-auto" viewBox="0 0 210 74" fill="none" aria-label="Luka Coffee Logo">
+            <path d="M14 14H24V46H42V53H14V14Z" fill="#1b4332"/>
+            <path d="M11 14H27" stroke="#1b4332" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M47 28H79V41C79 49.5 72.5 54 63 54C53.5 54 47 49.5 47 41V28Z" fill="#1b4332"/>
+            <path d="M52 46C55 49.5 59 51 63 51" stroke="#f7f4ef" stroke-width="2" stroke-linecap="round"/>
+            <path d="M79 31H84C88 31 90.5 33.5 90.5 37.5C90.5 41.5 88 44 84 44H79" stroke="#1b4332" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M63 23C60 19 66 15 63 10" stroke="#1b4332" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M98 14H105V53H98V14Z" fill="#1b4332"/>
+            <path d="M123 28L108 40L125 53H116L103 42L115 28H123Z" fill="#1b4332"/>
+            <path d="M146 28C153 28 157 32 157 39V53H150V49.5C148 52 144.5 53.5 140.5 53.5C134.5 53.5 130.5 49.8 130.5 45.2C130.5 40.3 135 37.5 143.5 37.5H150V36.8C150 34 147.8 32.5 144 32.5C140.5 32.5 137.5 33.5 135 34.8L132.8 30.2C136 28.6 140.5 28 146 28ZM150 42.2H144.2C139.5 42.2 137.5 43.5 137.5 45.4C137.5 47.4 139.5 48.8 142.8 48.8C146.5 48.8 149.2 46.8 150 44V42.2Z" fill="#1b4332"/>
+            <text x="105" y="68" text-anchor="middle" fill="#7c5329" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" letter-spacing="2.2">Coffee</text>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl font-black tracking-tight text-white truncate">LUKA <span class="text-luka-300">COFFEE</span> <span class="text-xs sm:text-sm font-bold text-luka-200">· ሉካ ካፌ</span></h1>
+          </div>
+          <p class="hidden md:block text-[11px] text-luka-200/70 tracking-wide">NOCTURNE ROASTERY · ETHIOPIAN SINI &amp; COLD BREW</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="firebase-status" class="hidden sm:flex items-center gap-1.5 text-[11px] font-bold bg-white/10 px-2.5 py-1.5 rounded-xl text-luka-200">
+          <span id="firebase-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="firebase-label">Firebase Sync</span>
+        </div>
+        <button type="button" id="btn-sound-toggle" onclick="toggleAlertSound()" aria-label="Toggle Sound" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-luka-300 flex items-center justify-center transition">
+          <span id="sound-toggle-icon">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </span>
+        </button>
+        <button type="button" onclick="toggleLanguage()" class="brand-gradient-gold hover:opacity-95 text-xs font-extrabold px-3.5 py-2 rounded-xl shadow transition">
+          <span id="lang-label">English</span>
+        </button>
+      </div>
+    </div>
+
+    <nav id="main-nav" class="bg-black/35 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 flex overflow-x-auto no-scrollbar gap-1.5 py-2">
+        <button onclick="switchTab('customer')" id="tab-customer" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+          <span>የደንበኛ ሜኑ (QR)</span>
+        </button>
+        <button onclick="switchTab('kitchen')" id="tab-kitchen" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11h18M5 11v6a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-6"/><path d="M9 7V4m6 3V4"/></svg>
+          <span>ኪችን (KDS)</span>
+          <span id="badge-kitchen" class="hidden bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full font-extrabold">0</span>
+        </button>
+        <button onclick="switchTab('barista')" id="tab-barista" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/></svg>
+          <span>ባሪስታ (Barista)</span>
+          <span id="badge-barista" class="hidden bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full font-extrabold">0</span>
+        </button>
+        <button onclick="switchTab('cashier')" id="tab-cashier" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>ካሸር POS &amp; ጠረጴዛዎች</span>
+          <span id="badge-cashier" class="hidden bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full font-extrabold">0</span>
+        </button>
+        <button onclick="switchTab('waiter')" id="tab-waiter" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>አስተናጋጅ POS</span>
+          <span id="badge-waiter" class="hidden bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full font-extrabold">0</span>
+        </button>
+        <button onclick="switchTab('live')" id="tab-live" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>ቀጥታ ክትትል &amp; ትርፍ</span>
+        </button>
+        <button onclick="switchTab('stock')" id="tab-stock" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          <span>ክምችት &amp; ወጪ</span>
+          <span id="badge-stock" class="hidden bg-red-500 text-white text-[11px] px-2 py-0.5 rounded-full font-extrabold">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Floating Waiter Call Widget -->
+  <div id="waiter-widget" class="hidden fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2">
+    <div id="waiter-menu" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200/80 p-2 space-y-1 w-56">
+      <button onclick="callWaiter('waiter')" class="w-full text-left text-sm font-bold px-3 py-2.5 rounded-xl hover:bg-luka-50 flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>አስተናጋጅ ጥራ</span>
+      </button>
+      <button onclick="callWaiter('bill')" class="w-full text-left text-sm font-bold px-3 py-2.5 rounded-xl hover:bg-luka-50 flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>ሂሳብ አምጣ</span>
+      </button>
+      <button onclick="callWaiter('water')" class="w-full text-left text-sm font-bold px-3 py-2.5 rounded-xl hover:bg-luka-50 flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span>ውሃ ያስፈልጋል</span>
+      </button>
+    </div>
+    <button onclick="document.getElementById('waiter-menu').classList.toggle('hidden')" class="brand-gradient text-luka-300 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-full shadow-2xl flex items-center gap-2">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>አስተናጋጅ</span>
+    </button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-24 right-4 z-50 transform translate-x-full opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-luka-950 border border-luka-300/40 text-luka-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 max-w-sm">
+      <svg class="w-5 h-5 text-luka-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <p id="toast-msg" class="text-sm font-semibold"></p>
+    </div>
+  </div>
+
+  <!-- ==================== 1. CUSTOMER VIEW ==================== -->
+  <section id="view-customer" class="view-section">
+    <div id="lkHeroStage" class="lk-hero" aria-label="Luka Coffee Featured Drinks">
+      <div id="lkSlidesHost"></div>
+      <div id="lkDashesHost" class="lk-dashes" role="tablist" aria-label="Slide selector"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 pt-6 pb-28">
+      <!-- 5-Tile Quick Service Dock -->
+      <div class="relative z-20 mx-0 sm:mx-4 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/70 p-2 grid grid-cols-5 gap-1.5">
+        <button onclick="callWaiter('waiter')" class="min-h-[58px] flex flex-col items-center justify-center gap-1.5 rounded-xl py-2 px-1 hover:bg-luka-50 active:scale-95 transition">
+          <svg class="w-5 h-5 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="text-[11px] sm:text-xs font-extrabold text-luka-950">አስተናጋጅ</span>
+        </button>
+        <button onclick="callWaiter('bill')" class="min-h-[58px] flex flex-col items-center justify-center gap-1.5 rounded-xl py-2 px-1 hover:bg-luka-50 active:scale-95 transition">
+          <svg class="w-5 h-5 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span class="text-[11px] sm:text-xs font-extrabold text-luka-950">ሂሳብ</span>
+        </button>
+        <button onclick="callWaiter('water')" class="min-h-[58px] flex flex-col items-center justify-center gap-1.5 rounded-xl py-2 px-1 hover:bg-luka-50 active:scale-95 transition">
+          <svg class="w-5 h-5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          <span class="text-[11px] sm:text-xs font-extrabold text-luka-950">ውሃ</span>
+        </button>
+        <button onclick="openWheelPage()" class="min-h-[58px] flex flex-col items-center justify-center gap-1.5 rounded-xl py-2 px-1 hover:bg-luka-50 active:scale-95 transition">
+          <svg class="w-5 h-5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="3" x2="12" y2="10"/><line x1="12" y1="14" x2="12" y2="21"/><line x1="3" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="21" y2="12"/></svg>
+          <span class="text-[11px] sm:text-xs font-extrabold text-luka-950">ዕጣ ጨዋታ</span>
+        </button>
+        <button onclick="homeGoPoints()" class="min-h-[58px] flex flex-col items-center justify-center gap-1.5 rounded-xl py-2 px-1 hover:bg-luka-50 active:scale-95 transition">
+          <svg class="w-5 h-5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span class="text-[11px] sm:text-xs font-extrabold text-luka-950">ነጥቤ</span>
+        </button>
+      </div>
+
+      <!-- Standalone Home Delivery CTA -->
+      <div class="mt-4 mb-4 flex flex-col sm:flex-row items-stretch gap-2.5">
+        <button type="button" onclick="toggleModal('modal-delivery', true)" class="flex-1 brand-gradient hover:opacity-95 text-white rounded-2xl px-4 py-3.5 shadow-md flex items-center justify-between gap-3 transition">
+          <span class="flex items-center gap-3 min-w-0 text-left">
+            <span class="w-10 h-10 rounded-xl brand-gradient-gold flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-luka-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M15 6h4l3 5v6h-2"/><path d="M3 17.5V9a2 2 0 0 1 2-2h10v10.5"/></svg>
+            </span>
+            <span class="min-w-0">
+              <span class="block text-sm sm:text-base font-extrabold leading-tight">የቤት ዲሊቨሪ እዘዝ (Luka Delivery)</span>
+              <span class="block text-[11px] text-luka-300/90 font-medium truncate">ከጠረጴዛ ትዕዛዝ ውጪ በቀጥታ ወደ ቤትዎ ይዘዙ</span>
+            </span>
+          </span>
+          <span class="bg-white/10 text-luka-300 text-xs font-extrabold px-3 py-1.5 rounded-xl shrink-0">እዘዝ →</span>
+        </button>
+        <a href="tel:0981135201" class="bg-white hover:bg-luka-50 text-luka-950 border border-slate-200/80 rounded-2xl px-4 py-3 shadow-sm flex items-center justify-center gap-2 text-xs sm:text-sm font-extrabold transition">
+          <svg class="w-4 h-4 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>0981135201</span>
+        </a>
+      </div>
+
+      <!-- Today's House Special Banner -->
+      <div id="home-special" class="mb-4"></div>
+
+      <!-- Table, Guest Count, Loyalty & Special Note Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/70 mb-5 overflow-hidden">
+        <div class="px-4 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+            <div class="flex items-center gap-2">
+              <label for="customer-table-input" class="text-xs font-extrabold text-luka-900 flex items-center gap-1">
+                <svg class="w-4 h-4 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12M19 8v12"/></svg>
+                <span>ጠረጴዛ</span>
+              </label>
+              <input type="number" id="customer-table-input" min="0" max="50" placeholder="0" onchange="changeCustomerTable(this.value)" oninput="changeCustomerTable(this.value)" class="w-14 h-9 bg-luka-50 border border-slate-200 rounded-xl px-1.5 text-center text-luka-950 font-extrabold text-sm" />
+              <span id="table-mode-badge" class="text-[11px] font-bold text-luka-600">Takeaway</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-luka-900 flex items-center gap-1">
+                <svg class="w-4 h-4 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>ሰው</span>
+              </span>
+              <div class="flex items-center bg-luka-50 border border-slate-200 rounded-xl p-0.5">
+                <button type="button" onclick="changeSplitCount(-1)" class="w-8 h-8 rounded-lg hover:bg-white text-luka-950 font-extrabold">−</button>
+                <span id="upfront-guest-count" class="font-extrabold text-sm text-luka-950 min-w-[26px] text-center">1</span>
+                <button type="button" onclick="changeSplitCount(1)" class="w-8 h-8 rounded-lg bg-luka-950 text-luka-300 font-extrabold">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="live-prep-eta" class="text-[11px] font-bold text-slate-600 px-1 inline-flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>~8–12 ደቂቃ</span>
+            </span>
+            <button type="button" id="btn-toggle-loyalty" onclick="toggleCustomerDrawer('loyalty')" class="h-9 px-3.5 rounded-xl bg-luka-50 hover:bg-luka-100 border border-slate-200 text-luka-950 text-xs font-extrabold flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span id="loyalty-toggle-label">ነጥብ / ስልክ</span>
+            </button>
+            <button type="button" id="btn-toggle-note" onclick="toggleCustomerDrawer('note')" class="h-9 px-3.5 rounded-xl bg-luka-50 hover:bg-luka-100 border border-slate-200 text-luka-950 text-xs font-extrabold flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-luka-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <span id="note-toggle-label">ማሳሰቢያ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Loyalty & Group Wheel Drawer -->
+        <div id="loyalty-drawer" class="hidden bg-luka-50 px-4 py-4 space-y-2.5 border-t border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs sm:text-sm font-extrabold text-luka-950">ስልክዎን ያስገቡ — ነጥብ ይሰብስቡ፣ ዕጣ ይግቡ</p>
+              <p class="text-[11px] text-slate-600">በ150 ብር 1 ነጥብ • 20 ነጥብ = 1 ነጻ ቡና • 2+ ሰው ከ1000 ብር በላይ = ዕጣ</p>
+            </div>
+            <button type="button" onclick="toggleCustomerDrawer('loyalty', false)" class="w-8 h-8 rounded-lg text-slate-600 hover:bg-white font-bold">✕</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="cust-phone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX" oninput="syncCustomerBadges()" class="flex-1 bg-white rounded-xl px-3 py-2.5 text-sm font-bold border border-slate-200" />
+            <button type="button" onclick="lookupMyPoints()" class="brand-gradient text-luka-300 text-xs font-extrabold px-3.5 rounded-xl">ነጥቤን እይ</button>
+            <button type="button" onclick="openWheelPage()" class="brand-gradient-gold text-xs font-extrabold px-3.5 rounded-xl">ዕጣ</button>
+          </div>
+          <div id="phones-extra" class="space-y-1.5"></div>
+          <div id="draw-hint" class="text-[11px] font-bold text-luka-900"></div>
+          <div id="cust-points" class="text-xs font-bold text-emerald-800"></div>
+        </div>
+
+        <!-- Preparation Note Drawer -->
+        <div id="note-drawer" class="hidden bg-luka-50 px-4 py-4 space-y-2.5 border-t border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <label for="customer-upfront-note" class="text-xs font-extrabold text-luka-950">ለኪችን እና ባሪስታ ልዩ ትዕዛዝ / አስተያየት</label>
+            <button type="button" onclick="toggleCustomerDrawer('note', false)" class="w-8 h-8 rounded-lg text-slate-600 hover:bg-white font-bold">✕</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="appendQuickNote('ስኳር ይቀነስ / Less Sugar')" class="text-xs bg-white hover:bg-amber-50 border border-slate-200 text-luka-900 px-3 py-1.5 rounded-lg font-semibold">+ ስኳር ይቀነስ</button>
+            <button type="button" onclick="appendQuickNote('ያለ ቃሪያ / No Chili')" class="text-xs bg-white hover:bg-amber-50 border border-slate-200 text-luka-900 px-3 py-1.5 rounded-lg font-semibold">+ ያለ ቃሪያ</button>
+            <button type="button" onclick="appendQuickNote('በደንብ ይብሰል / Well Done')" class="text-xs bg-white hover:bg-amber-50 border border-slate-200 text-luka-900 px-3 py-1.5 rounded-lg font-semibold">+ በደንብ ይብሰል</button>
+            <button type="button" onclick="appendQuickNote('በረዶ አይግባ / No Ice')" class="text-xs bg-white hover:bg-amber-50 border border-slate-200 text-luka-900 px-3 py-1.5 rounded-lg font-semibold">+ በረዶ አይግባ</button>
+          </div>
+          <input type="text" id="customer-upfront-note" oninput="syncNoteInputs(this.value)" placeholder="ልዩ አስተያየትዎን እዚህ ይጻፉ..." class="w-full bg-white rounded-xl px-3.5 py-2.5 text-sm border border-slate-200" />
+        </div>
+      </div>
+
+      <!-- Live Order Tracker -->
+      <div id="customer-tracker" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 mb-5"></div>
+
+      <!-- Locked Active Table Panel -->
+      <div id="customer-locked-panel" class="hidden mb-5">
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/70 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-luka-950">ትዕዛዝዎ ተልኳል — ጠረጴዛ #<span id="locked-table-num">1</span></h2>
+              <p class="text-xs sm:text-sm text-slate-600">ተጨማሪ ትዕዛዝ (Add-on) መጨመር ወይም ሂሳብ መክፈል ይችላሉ።</p>
+            </div>
+            <span class="text-xs font-extrabold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full">ንቁ ትዕዛዝ · Active</span>
+          </div>
+
+          <div id="pending-addon-alert" class="hidden bg-amber-50 p-3.5 rounded-2xl text-amber-950 text-sm font-semibold">
+            ተጨማሪ ትዕዛዝዎ (Add-on) ለካሸሩ ተልኳል! ካሸሩ ሲያረጋግጥ ወደ ኪችን/ባሪስታ ይተላለፋል።
+          </div>
+
+          <div class="bg-luka-50 rounded-2xl p-4">
+            <h3 class="text-sm font-extrabold text-luka-950 mb-2">የተያዙ ምግቦች እና መጠጦች ዝርዝር</h3>
+            <div id="locked-items-list" class="space-y-2 text-sm"></div>
+            <div id="locked-bill-math" class="border-t mt-3 pt-3 space-y-1.5"></div>
+          </div>
+
+          <div class="bg-luka-50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-slate-600">ሂሳብ ለብዙ ሰዎች መከፋፈያ (Bill Splitter)</p>
+              <p class="text-sm font-extrabold text-luka-950 mt-0.5">ለአንድ ሰው: <span id="locked-split-amount" class="text-luka-600">0 ETB</span></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="changeSplitCount(-1)" class="w-9 h-9 rounded-xl bg-white font-extrabold text-luka-950 shadow-sm">−</button>
+              <span id="split-count-display" class="font-extrabold text-sm px-2">1 ሰው</span>
+              <button onclick="changeSplitCount(1)" class="w-9 h-9 rounded-xl bg-luka-950 text-luka-300 font-extrabold shadow-sm">+</button>
+            </div>
+          </div>
+
+          <div id="locked-payment-copy"></div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="enableAddonMode()" class="flex-1 brand-gradient text-luka-300 font-extrabold py-3.5 px-5 rounded-xl shadow text-sm">
+              + ተጨማሪ ትዕዛዝ ጨምር (Add-on)
+            </button>
+            <button onclick="callWaiter('bill')" class="brand-gradient-gold font-extrabold py-3.5 px-5 rounded-xl shadow text-sm">
+              ሂሳብ ለመክፈል አስተናጋጅ ጥራ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LUKA COFFEE 30 MENU CATALOG -->
+      <div id="customer-menu-wrapper">
+        <div id="addon-mode-banner" class="hidden mb-4 bg-amber-50 text-amber-950 p-4 rounded-2xl shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs sm:text-sm font-extrabold">+ በመጀመሪያው ትዕዛዝዎ ላይ ተጨማሪ እየደመሩ ነው (Add-on)</span>
+            <button onclick="cancelAddonMode()" class="text-xs font-extrabold bg-white px-3 py-1.5 rounded-lg text-amber-900 shadow-sm">ሰርዝ</button>
+          </div>
+          <div id="addon-live-math" class="text-xs sm:text-sm font-bold text-luka-950 bg-white/90 p-3 rounded-xl"></div>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-white rounded-2xl px-4 py-3 shadow-sm border border-slate-200/70 mb-3">
+          <svg class="w-4 h-4 text-luka-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="menu-search" type="search" placeholder="የሉካ ካፌ ምግብ ወይም መጠጥ ይፈልጉ… / Search Luka menu" oninput="onMenuSearchInput(this.value)" class="flex-1 bg-transparent outline-none text-sm font-semibold" />
+          <button type="button" id="menu-search-clear" onclick="clearMenuSearch()" class="hidden w-7 h-7 rounded-full bg-luka-100 text-luka-900 text-xs font-extrabold">✕</button>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5 mb-5">
+          <button onclick="filterCategory('all')" class="cat-btn active shrink-0" data-cat="all">ሁሉም (All 30)</button>
+          <button type="button" id="btn-fasting-filter" onclick="toggleFastingFilter()" class="cat-btn shrink-0">
+            <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+            <span>የጾም</span>
+          </button>
+          <button onclick="filterCategory('coffee')" class="cat-btn shrink-0" data-cat="coffee">ቡና እና ማኪያቶ</button>
+          <button onclick="filterCategory('coldbrew')" class="cat-btn shrink-0" data-cat="coldbrew">ኮልድ ብሩ (Cold Brew)</button>
+          <button onclick="filterCategory('tea')" class="cat-btn shrink-0" data-cat="tea">ልዩ ሻይ</button>
+          <button onclick="filterCategory('juice')" class="cat-btn shrink-0" data-cat="juice">ትኩስ ጁስ (Fresh Juice)</button>
+          <button onclick="filterCategory('breakfast')" class="cat-btn shrink-0" data-cat="breakfast">ቁርስ እና ሳንዱች</button>
+        </div>
+
+        <div id="menu-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
+      </div>
+
+      <!-- 5-Star Customer Rating Section -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/70 mt-8 text-center space-y-3">
+        <h3 class="text-base font-extrabold text-luka-950">የሉካ ካፌ አገልግሎት ደረጃ ይስጡን (Rate Our Service)</h3>
+        <p class="text-xs text-slate-600">የሰጡን አስተያየት አገልግሎታችንን ለማሻሻል ይረዳናል!</p>
+        <div class="flex justify-center gap-2 text-3xl cursor-pointer">
+          <span onclick="rateService(1)" class="star hover:scale-110 transition text-amber-300">★</span>
+          <span onclick="rateService(2)" class="star hover:scale-110 transition text-amber-300">★</span>
+          <span onclick="rateService(3)" class="star hover:scale-110 transition text-amber-300">★</span>
+          <span onclick="rateService(4)" class="star hover:scale-110 transition text-amber-300">★</span>
+          <span onclick="rateService(5)" class="star hover:scale-110 transition text-amber-300">★</span>
+        </div>
+        <p id="rating-feedback-msg" class="text-xs font-bold text-emerald-800 hidden">እናመሰግናለን! ደረጃዎ ተመዝግቧል።</p>
+        <div id="rating-comment-box" class="hidden text-left space-y-2.5 pt-2 max-w-md mx-auto">
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="addRatingChip('ቡናው በጣም ጣፋጭ ነው')" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-luka-50 border border-slate-200 text-luka-950">ቡናው በጣም ጣፋጭ ነው</button>
+            <button onclick="addRatingChip('አገልግሎት ዘገየ')" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-luka-50 border border-slate-200 text-luka-950">አገልግሎት ዘገየ</button>
+            <button onclick="addRatingChip('ጽዳት እና ድባብ ጥሩ ነው')" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-luka-50 border border-slate-200 text-luka-950">ጽዳት እና ድባብ ጥሩ ነው</button>
+          </div>
+          <textarea id="rating-comment" rows="2" placeholder="አስተያየትዎን ይጻፉ..." class="w-full rounded-xl px-3 py-2 text-sm bg-luka-50 border border-slate-200"></textarea>
+          <button onclick="submitRatingComment()" class="w-full brand-gradient text-luka-300 font-extrabold py-2.5 rounded-xl text-sm">አስተያየት ላክ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Bottom Floating Cart Bar -->
+    <div id="floating-cart-bar" onclick="toggleModal('modal-cart', true)" role="button" tabindex="0" class="hidden fixed bottom-4 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-[calc(100%-2rem)] sm:max-w-lg bg-luka-950 border border-luka-300/40 text-white px-4 py-3 rounded-2xl shadow-2xl z-30 flex items-center justify-between gap-3 cursor-pointer">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="cart-count-badge" class="brand-gradient-gold font-black min-w-[36px] h-[36px] px-2 rounded-xl flex items-center justify-center text-sm">0</span>
+        <div class="min-w-0">
+          <p id="cart-bar-subtitle" class="text-[11px] text-luka-300 font-semibold truncate">የተመረጡ ትዕዛዞች</p>
+          <p id="cart-bar-total" class="text-sm sm:text-base font-extrabold truncate">0 ETB</p>
+        </div>
+      </div>
+      <span class="bg-white text-luka-950 font-extrabold px-4 py-2 rounded-xl text-xs sm:text-sm shadow whitespace-nowrap">ቅርጫት እይ →</span>
+    </div>
+  </section>
+
+  <!-- ==================== 2. KITCHEN KDS ==================== -->
+  <section id="view-kitchen" class="view-section hidden max-w-7xl w-full mx-auto px-4 py-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-luka-950">የኪችን ትዕዛዝ መቀበያ (Kitchen KDS)</h2>
+        <p class="text-xs sm:text-sm text-slate-600">ቁርስ እና ምግቦች ሲዘጋጁ "ዝግጁ ነው (Ready)" ይበሉ</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-white p-1.5 rounded-2xl flex gap-1 shadow-sm">
+          <button onclick="setStationSubView('kitchen', 'active')" id="btn-kitchen-active" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-luka-950 text-luka-300">በሂደት ላይ (<span id="count-kitchen-active">0</span>)</button>
+          <button onclick="setStationSubView('kitchen', 'served')" id="btn-kitchen-served" class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-700">የተጠናቀቁ (<span id="count-kitchen-served">0</span>)</button>
+        </div>
+        <button onclick="acknowledgeAllStation('kitchen')" class="brand-gradient text-luka-300 text-xs font-bold px-3.5 py-2.5 rounded-xl">✓ ሁሉንም አይቻለሁ</button>
+      </div>
+    </div>
+    <div id="kitchen-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- ==================== 3. BARISTA KDS ==================== -->
+  <section id="view-barista" class="view-section hidden max-w-7xl w-full mx-auto px-4 py-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-luka-950">የባሪስታ ትዕዛዝ መቀበያ (Barista KDS)</h2>
+        <p class="text-xs sm:text-sm text-slate-600">የኢትዮጵያ ቡና፣ ማኪያቶ፣ ኮልድ ብሩ እና ጁሶች ሲዘጋጁ "ዝግጁ ነው (Ready)" ይበሉ</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-white p-1.5 rounded-2xl flex gap-1 shadow-sm">
+          <button onclick="setStationSubView('barista', 'active')" id="btn-barista-active" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-luka-950 text-luka-300">በሂደት ላይ (<span id="count-barista-active">0</span>)</button>
+          <button onclick="setStationSubView('barista', 'served')" id="btn-barista-served" class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-slate-700">የተጠናቀቁ (<span id="count-barista-served">0</span>)</button>
+        </div>
+        <button onclick="acknowledgeAllStation('barista')" class="brand-gradient text-luka-300 text-xs font-bold px-3.5 py-2.5 rounded-xl">✓ ሁሉንም አይቻለሁ</button>
+      </div>
+    </div>
+    <div id="barista-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- ==================== 4. CASHIER POS & TABLES ==================== -->
+  <section id="view-cashier" class="view-section hidden max-w-7xl w-full mx-auto px-4 py-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/70">
+        <p class="text-xs font-bold text-slate-500">የዛሬ ጠቅላላ ገቢ (Paid)</p>
+        <p id="stat-revenue" class="text-xl sm:text-2xl font-black text-luka-950 mt-1">0 ETB</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/70">
+        <p class="text-xs font-bold text-slate-500">QR ስካን vs POS</p>
+        <p id="stat-split-source" class="text-xs sm:text-sm font-extrabold text-luka-900 mt-2">QR: 0 ETB | POS: 0 ETB</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/70">
+        <p class="text-xs font-bold text-slate-500">ንቁ ጠረጴዛዎች</p>
+        <p id="stat-active-count" class="text-xl sm:text-2xl font-black text-luka-600 mt-1">0 / 20</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/70 flex flex-col justify-center gap-2">
+        <button onclick="toggleModal('modal-report-options', true)" class="brand-gradient text-luka-300 text-xs font-extrabold py-2.5 px-3 rounded-xl">የሽያጭ ሪፖርት (Word)</button>
+        <button onclick="setCashierSubTab('pos')" class="brand-gradient-gold text-xs font-extrabold py-2 px-3 rounded-xl">+ Walk-in POS</button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-1.5 shadow-sm mb-5 flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <button id="cashier-tab-tables" onclick="setCashierSubTab('tables')" class="dk-cashier-tab is-active">ጠረጴዛዎች እና መልዕክቶች</button>
+      <button id="cashier-tab-pos" onclick="setCashierSubTab('pos')" class="dk-cashier-tab">+ Walk-in POS</button>
+      <button id="cashier-tab-delivery" onclick="setCashierSubTab('delivery')" class="dk-cashier-tab">ዲሊቨሪ እና ክፍያ</button>
+      <button id="cashier-tab-menu" onclick="setCashierSubTab('menu')" class="dk-cashier-tab">ሜኑ እና ስፔሻል</button>
+      <button id="cashier-tab-reports" onclick="setCashierSubTab('reports')" class="dk-cashier-tab">ፋይናንስ፣ ካሽ መዝጊያ እና ደንበኞች</button>
+    </div>
+
+    <div id="cashier-pane-tables" class="cashier-pane space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <h3 class="text-base sm:text-lg font-extrabold text-luka-950 mb-3">የሉካ ካፌ ጠረጴዛዎች (Tables 1 - 20)</h3>
+        <div id="cashier-tables-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
+      </div>
+
+      <div id="cashier-open-orders-card" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <h3 class="text-base font-extrabold text-luka-950 mb-3">ክፍት Takeaway እና POS ትዕዛዞች</h3>
+        <div id="cashier-open-orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between border-b pb-3 mb-4">
+          <h3 class="text-base font-extrabold text-luka-950">የካሸር መልዕክቶች</h3>
+          <button onclick="acknowledgeAllCashierAlerts()" class="text-xs font-bold bg-luka-50 border border-slate-200 px-3 py-1.5 rounded-lg">✓ ሁሉንም አይቻለሁ</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-amber-50/70 rounded-2xl p-3.5">
+            <p class="font-extrabold text-xs text-amber-950 mb-2">የደንበኞች ትዕዛዝ እና ጥሪ (<span id="count-ch-customer">0</span>)</p>
+            <div id="list-ch-customer" class="space-y-2 max-h-56 overflow-y-auto"></div>
+          </div>
+          <div class="bg-luka-50 rounded-2xl p-3.5">
+            <p class="font-extrabold text-xs text-luka-950 mb-2">የኪችን መልዕክቶች (<span id="count-ch-kitchen">0</span>)</p>
+            <div id="list-ch-kitchen" class="space-y-2 max-h-56 overflow-y-auto"></div>
+          </div>
+          <div class="bg-luka-50 rounded-2xl p-3.5">
+            <p class="font-extrabold text-xs text-luka-950 mb-2">የባሪስታ መልዕክቶች (<span id="count-ch-barista">0</span>)</p>
+            <div id="list-ch-barista" class="space-y-2 max-h-56 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cashier-pane-pos" class="cashier-pane hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-4 mb-4">
+          <h3 class="text-base sm:text-lg font-extrabold text-luka-950">Walk-in POS ትዕዛዝ መመዝገቢያ</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs font-extrabold">ጠረጴዛ:</label>
+            <input type="number" id="walkin-table-input" min="1" max="50" placeholder="Takeaway" class="w-24 rounded-xl px-2.5 py-1.5 text-sm font-extrabold bg-luka-50 border border-slate-200" />
+            <label class="text-xs font-extrabold">አስተናጋጅ:</label>
+            <select id="walkin-waiter-select" class="rounded-xl px-2.5 py-1.5 text-xs font-extrabold bg-luka-50 border border-slate-200"></select>
+          </div>
+        </div>
+        <div id="cashier-pos-menu-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-4"></div>
+        <div class="brand-gradient-dark text-white p-4 rounded-2xl flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs text-luka-300">ጠቅላላ ሂሳብ</p>
+            <p id="walkin-inline-total" class="text-xl font-extrabold">0 ETB</p>
+          </div>
+          <button onclick="submitWalkinOrder()" class="brand-gradient-gold font-extrabold px-6 py-3 rounded-xl text-sm">ወደ ኪችን / ባሪስታ ላክ</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cashier-pane-delivery" class="cashier-pane hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <h3 class="text-base font-extrabold text-luka-950 mb-3">የዲሊቨሪ ትዕዛዞች</h3>
+        <div id="cashier-delivery-panel" class="space-y-3"></div>
+      </div>
+      <div id="cashier-payment-accounts-card" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <h3 class="text-base font-extrabold text-luka-950 mb-3">የክፍያ ሂሳብ ቁጥሮች (One-Tap Copy Accounts)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs font-extrabold mb-1">ቴሌብር ቁጥር (Telebirr)</label>
+            <input id="pay-telebirr-num" type="tel" class="w-full rounded-xl px-3 py-2 text-sm font-bold bg-luka-50 border border-slate-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold mb-1">የቴሌብር ስም</label>
+            <input id="pay-telebirr-name" type="text" class="w-full rounded-xl px-3 py-2 text-sm font-bold bg-luka-50 border border-slate-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold mb-1">ንግድ ባንክ (CBE Account)</label>
+            <input id="pay-cbe-num" type="text" class="w-full rounded-xl px-3 py-2 text-sm font-bold bg-luka-50 border border-slate-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold mb-1">የንግድ ባንክ ስም</label>
+            <input id="pay-cbe-name" type="text" class="w-full rounded-xl px-3 py-2 text-sm font-bold bg-luka-50 border border-slate-200" />
+          </div>
+        </div>
+        <button onclick="savePaymentAccountsFromCashier()" class="brand-gradient text-luka-300 font-extrabold px-5 py-2.5 rounded-xl text-xs">አስቀምጥ</button>
+      </div>
+    </div>
+
+    <div id="cashier-pane-menu" class="cashier-pane hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-luka-950">የዕለቱ ልዩ መጠጥ / ምግብ (House Special)</h3>
+          <label class="flex items-center gap-2 text-xs font-extrabold">
+            <input type="checkbox" id="special-active-toggle" checked onchange="saveHouseSpecialFromCashier()" /> ለደንበኞች ይታይ
+          </label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <select id="special-item-select" onchange="onSelectSpecialMenuItem(this.value)" class="rounded-xl px-3 py-2 text-xs font-bold bg-luka-50 border border-slate-200"></select>
+          <input type="text" id="special-name-am" class="rounded-xl px-3 py-2 text-xs font-bold bg-luka-50 border border-slate-200" />
+          <input type="number" id="special-price-input" class="rounded-xl px-3 py-2 text-sm font-extrabold bg-luka-50 border border-slate-200" />
+          <button onclick="saveHouseSpecialFromCashier()" class="brand-gradient text-luka-300 font-extrabold py-2 rounded-xl text-xs">አጽድቅ</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-extrabold text-luka-950">ያለቁ ምርቶች መቆጣጠሪያ (Out-of-Stock Toggle)</h3>
+          <span id="hidden-items-counter" class="text-xs font-extrabold bg-red-50 text-red-700 px-3 py-1 rounded-xl">የተደበቁ: 0</span>
+        </div>
+        <div id="cashier-stock-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+      </div>
+    </div>
+
+    <div id="cashier-pane-reports" class="cashier-pane hidden space-y-5">
+      <div id="fin-card" class="bg-white rounded-2xl p-5 shadow-sm"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-extrabold text-luka-950">የጠፉ ደንበኞች (14+ ቀን ያልመጡ)</h3>
+            <button onclick="copyLapsed()" class="text-xs font-bold bg-luka-50 border border-slate-200 px-3 py-1.5 rounded-lg">ቁጥሮቹን ቅዳ</button>
+          </div>
+          <div id="lapsed-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm">
+          <h3 class="text-base font-extrabold text-luka-950 mb-3">የደንበኞች የአገልግሎት ሬቲንግ</h3>
+          <div id="cashier-ratings-log" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. WAITER POS ==================== -->
+  <section id="view-waiter" class="view-section hidden max-w-7xl w-full mx-auto px-4 py-6">
+    <div class="grid lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 space-y-3">
+        <div class="bg-white rounded-2xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-extrabold text-luka-950">አስተናጋጅ:</span>
+            <div id="w-waiter-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="w-new-waiter" type="text" placeholder="አዲስ አስተናጋጅ..." class="w-36 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-luka-50 border border-slate-200" />
+            <button onclick="quickAddWaiterFromPos()" class="brand-gradient text-luka-300 text-xs font-extrabold px-3 py-1.5 rounded-xl">+ ጨምር</button>
+          </div>
+        </div>
+        <div class="flex gap-2 bg-white rounded-2xl p-2 shadow-sm">
+          <input id="w-table" oninput="renderWaiter()" type="number" min="1" placeholder="ጠረጴዛ # (ባዶ = Takeaway)" class="w-44 rounded-xl px-3 py-2 text-sm font-bold bg-luka-50 border border-slate-200" />
+          <input id="w-search" type="search" oninput="wQuery=this.value;renderWaiter()" placeholder="ምግብ ወይም መጠጥ ፈልግ…" class="flex-1 rounded-xl px-3 py-2 text-sm bg-luka-50 border border-slate-200" />
+        </div>
+        <div id="w-list" class="grid sm:grid-cols-2 gap-2.5"></div>
+      </div>
+      <div class="space-y-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+          <h3 class="text-base font-extrabold text-luka-950 mb-2">አዲስ ትዕዛዝ</h3>
+          <div id="w-cart" class="text-xs space-y-1"></div>
+          <button onclick="wSend()" class="mt-3 w-full brand-gradient text-luka-300 font-extrabold py-3 rounded-xl">ወደ ኪችን / ባሪስታ ላክ</button>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+          <h3 class="text-base font-extrabold text-luka-950 mb-2">ለማድረስ ዝግጁ</h3>
+          <div id="w-ready" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 6. LIVE MONITOR & PROFIT SIMULATOR ==================== -->
+  <section id="view-live" class="view-section hidden max-w-7xl w-full mx-auto px-4 py-6 space-y-5">
+    <div id="live-body" class="space-y-4"></div>
+
+    <div class="bg-white rounded-3xl p-5 shadow-sm space-y-5">
+      <div class="border-b pb-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-luka-950">የ30 እና 90 ቀን የወደፊት ትርፍ ትንበያ ሲሙሌተር (What-If P&amp;L Simulator)</h3>
+        <p class="text-xs text-slate-600">የሽያጭ ዕድገትን፣ የጥሬ ዕቃ ዋጋ ጭማሪን እና የብክነት ቅነሳን በመቀየር የሉካ ካፌን የወደፊት ትርፍ ይተንትኑ</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+        <div class="bg-luka-50 rounded-2xl p-4 space-y-3 text-xs">
+          <div>
+            <div class="flex justify-between font-extrabold mb-1"><span>ዕለታዊ የሽያጭ ዕድገት (%)</span><span id="lk-sim-growth-val">+15%</span></div>
+            <input type="range" id="lk-sim-growth" min="-20" max="60" value="15" oninput="renderProfitSimulator()" class="w-full accent-luka-950" />
+          </div>
+          <div>
+            <div class="flex justify-between font-extrabold mb-1"><span>የጥሬ ዕቃ ዋጋ ጭማሪ (%)</span><span id="lk-sim-infl-val">+5%</span></div>
+            <input type="range" id="lk-sim-infl" min="0" max="40" value="5" oninput="renderProfitSimulator()" class="w-full accent-amber-600" />
+          </div>
+          <div>
+            <div class="flex justify-between font-extrabold mb-1"><span>የብክነት ቅነሳ (%)</span><span id="lk-sim-waste-val">30%</span></div>
+            <input type="range" id="lk-sim-waste" min="0" max="80" value="30" oninput="renderProfitSimulator()" class="w-full accent-luka-950" />
+          </div>
+        </div>
+        <div id="lk-sim-output" class="brand-gradient-dark text-white rounded-2xl p-5 space-y-2 shadow-md border border-luka-300/30"></div>
+      </div>
+      <div id="lk-rec-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 7. INVENTORY & BOM MARGIN ==================== -->
+  <section id="view-stock" class="view-section hidden max-w-7xl w-full mx-auto px-4 py-6">
+    <div id="stock-body" class="space-y-4"></div>
+  </section>
+
+  <!-- ==================== MODALS ==================== -->
+  <div id="modal-cart" onclick="if(event.target===this)toggleModal('modal-cart', false)" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-luka-50 rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-white border-b px-4 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 id="modal-cart-heading" class="font-extrabold text-base text-luka-950">የሉካ ካፌ ቅርጫት</h3>
+          <p id="cart-sheet-meta" class="text-[11px] font-semibold text-slate-600"></p>
+        </div>
+        <button onclick="toggleModal('modal-cart', false)" class="w-9 h-9 rounded-full bg-luka-100 font-bold">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1 space-y-3">
+        <div id="cart-items-list" class="space-y-2"></div>
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm space-y-2">
+          <label class="block text-xs font-extrabold text-luka-950">ልዩ ማሳሰቢያ (Special Note)</label>
+          <input type="text" id="order-note" oninput="syncNoteInputs(this.value)" placeholder="ለምሳሌ፡ ስኳር ይቀነስ..." class="w-full rounded-xl px-3 py-2 text-sm bg-luka-50 border border-slate-200" />
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm">
+          <label class="block text-xs font-extrabold text-luka-950 mb-2">ለአስተናጋጅ ጉርሻ (Tip - አማራጭ)</label>
+          <div class="grid grid-cols-4 gap-1.5 bg-luka-50 p-1 rounded-xl">
+            <button type="button" onclick="selectTip(0)" class="tip-btn active py-2 rounded-lg text-xs font-extrabold" data-tip="0">0 ETB</button>
+            <button type="button" onclick="selectTip(20)" class="tip-btn py-2 rounded-lg text-xs font-extrabold" data-tip="20">20 ETB</button>
+            <button type="button" onclick="selectTip(50)" class="tip-btn py-2 rounded-lg text-xs font-extrabold" data-tip="50">50 ETB</button>
+            <button type="button" onclick="selectTip(100)" class="tip-btn py-2 rounded-lg text-xs font-extrabold" data-tip="100">100 ETB</button>
+          </div>
+        </div>
+        <div id="cart-summary-box" class="bg-white p-3.5 rounded-2xl shadow-sm space-y-1.5 text-sm"></div>
+        <div id="cart-payment-copy"></div>
+      </div>
+      <div class="p-4 bg-white border-t flex gap-2.5">
+        <button onclick="toggleModal('modal-cart', false)" class="px-4 h-12 rounded-xl bg-luka-100 text-xs font-bold">ዝጋ</button>
+        <button id="btn-submit-cart" onclick="submitCustomerOrder()" class="flex-1 h-12 brand-gradient text-luka-300 font-extrabold px-4 rounded-xl text-sm flex items-center justify-between">
+          <span>ትዕዛዙን ላክ</span>
+          <span id="cart-submit-total" class="bg-white/10 px-2.5 py-1 rounded-lg text-xs">0 ETB</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-table-detail" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="brand-gradient text-white p-4 flex items-center justify-between">
+        <h3 id="modal-table-title" class="font-extrabold text-lg">ጠረጴዛ 1</h3>
+        <button onclick="toggleModal('modal-table-detail', false)" class="text-white text-xl font-bold">✕</button>
+      </div>
+      <div id="modal-table-body" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <div id="modal-receipt-guide" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="brand-gradient-dark text-white p-4 flex items-center justify-between">
+        <h3 class="font-extrabold text-base">የፊስካል ደረሰኝ መቁረጫ መመሪያ (15% VAT Guide)</h3>
+        <button onclick="toggleModal('modal-receipt-guide', false)" class="text-white text-xl font-bold">✕</button>
+      </div>
+      <div id="receipt-guide-body" class="p-5 space-y-4 text-sm"></div>
+      <div class="p-4 bg-luka-50 border-t flex justify-between gap-2">
+        <button onclick="if(window._lastGuideOrderId)printConfirmedOrderPaper(window._lastGuideOrderId, 'receipt')" class="bg-white border border-slate-200 text-luka-950 font-extrabold px-4 py-2.5 rounded-xl text-sm">ወረቀት አትም</button>
+        <button onclick="toggleModal('modal-receipt-guide', false)" class="brand-gradient text-luka-300 font-extrabold px-6 py-2.5 rounded-xl text-sm">ዝጋ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-special" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="relative h-52 bg-luka-950">
+        <img id="special-modal-img" alt="Special" class="w-full h-full object-cover" />
+        <span class="absolute top-3 left-3 brand-gradient-gold text-xs font-extrabold px-3 py-1 rounded-lg">የሉካ ካፌ የዕለቱ ስፔሻል</span>
+        <button onclick="toggleModal('modal-special', false)" class="absolute top-3 right-3 bg-black/60 text-white w-8 h-8 rounded-full font-bold">✕</button>
+      </div>
+      <div class="p-5 text-center space-y-3">
+        <h3 id="special-modal-title" class="text-xl font-extrabold text-luka-950"></h3>
+        <p id="special-modal-desc" class="text-xs text-slate-600"></p>
+        <div class="inline-block bg-luka-50 border border-luka-300/40 text-luka-950 font-extrabold text-lg px-4 py-1.5 rounded-xl"><span id="special-modal-price">0</span> ETB</div>
+        <div class="pt-2 space-y-2">
+          <button onclick="orderTodaysSpecial()" class="w-full brand-gradient text-luka-300 font-extrabold py-3.5 rounded-xl text-sm">+ ወደ ቅርጫት ጨምር</button>
+          <button onclick="toggleModal('modal-special', false)" class="w-full bg-luka-50 text-luka-900 font-bold py-2.5 rounded-xl text-xs">ወደ ሜኑ ተመለስ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-delivery" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="brand-gradient text-white p-4 flex items-center justify-between">
+        <h3 class="font-extrabold text-lg">የሉካ ካፌ ዲሊቨሪ ማዘዣ</h3>
+        <button onclick="toggleModal('modal-delivery', false)" class="text-white text-xl font-bold">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto flex-1 space-y-3 text-sm">
+        <input type="text" id="deliv-name" placeholder="ሙሉ ስምዎ..." class="w-full rounded-xl px-3 py-2.5 bg-luka-50 border border-slate-200" />
+        <input type="tel" id="deliv-phone" placeholder="ስልክ ቁጥርዎ (09...)..." class="w-full rounded-xl px-3 py-2.5 bg-luka-50 border border-slate-200" />
+        <textarea id="deliv-address" rows="2" placeholder="መድረሻ አድራሻ / ሰፈር..." class="w-full rounded-xl px-3 py-2 bg-luka-50 border border-slate-200"></textarea>
+        <div id="deliv-menu-picker" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+        <p id="deliv-total" class="text-xs font-extrabold text-luka-900"></p>
+        <div id="delivery-payment-copy"></div>
+        <div>
+          <label class="block text-xs font-extrabold mb-1">የክፍያ ማረጋገጫ ፎቶ (Screenshot)</label>
+          <input type="file" id="deliv-screenshot" accept="image/*" class="w-full text-xs rounded-xl p-2 bg-luka-50 border border-slate-200" />
+        </div>
+      </div>
+      <div class="p-4 bg-luka-50 border-t flex gap-3">
+        <button onclick="toggleModal('modal-delivery', false)" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold">ሰርዝ</button>
+        <button onclick="submitDeliveryOrder()" class="flex-1 brand-gradient text-luka-300 font-extrabold py-2.5 rounded-xl text-sm">ዲሊቨሪ ትዕዛዝ ላክ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-wheel" class="hidden fixed inset-0 z-[95] bg-luka-50 overflow-y-auto">
+    <div class="max-w-md mx-auto p-6 text-center">
+      <button onclick="document.getElementById('modal-wheel').classList.add('hidden')" class="float-right w-9 h-9 rounded-full bg-white border border-slate-200 font-bold">✕</button>
+      <h2 class="text-2xl font-black text-luka-950 mt-2">የሉካ ካፌ ዕጣ ጨዋታ</h2>
+      <p id="wheel-info" class="text-sm text-slate-600 mt-1"></p>
+      <div class="relative mx-auto mt-5" style="width:280px;height:280px">
+        <div style="position:absolute;left:50%;top:-10px;transform:translateX(-50%);z-index:3">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="#cf9e61" stroke="#060911" stroke-width="1.5"><polygon points="12 22 4 4 20 4"/></svg>
+        </div>
+        <svg id="wheel-svg" viewBox="-100 -100 200 200" width="280" height="280" style="transition:transform 4.2s cubic-bezier(.12,.7,.1,1)"></svg>
+      </div>
+      <button id="wheel-btn" onclick="spinWheel()" class="mt-6 w-full max-w-xs brand-gradient text-luka-300 text-lg font-black py-4 rounded-2xl shadow-xl">አሽከርክር (Spin)</button>
+      <p id="wheel-result" class="mt-4 text-lg font-extrabold text-luka-950"></p>
+    </div>
+  </div>
+
+  <div id="modal-report-options" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="brand-gradient text-white p-4 flex items-center justify-between">
+        <h3 class="font-extrabold text-base">የሉካ ካፌ የሽያጭ ሪፖርት</h3>
+        <button onclick="toggleModal('modal-report-options', false)" class="text-white text-xl font-bold">✕</button>
+      </div>
+      <div class="p-5 grid grid-cols-2 gap-2.5">
+        <button onclick="downloadWordReport('today')" class="p-3 rounded-xl bg-luka-50 border border-slate-200 font-extrabold text-xs">የዛሬ (Today)</button>
+        <button onclick="downloadWordReport('month')" class="p-3 rounded-xl bg-luka-50 border border-slate-200 font-extrabold text-xs">የወር (30 Days)</button>
+        <button onclick="downloadWordReport('3months')" class="p-3 rounded-xl bg-luka-50 border border-slate-200 font-extrabold text-xs">የ3 ወር (90 Days)</button>
+        <button onclick="downloadWordReport('year')" class="p-3 rounded-xl brand-gradient text-luka-300 font-extrabold text-xs">የዓመት (1 Year)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-pay" class="hidden fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-sm space-y-3">
+      <h3 class="text-lg font-black text-luka-950">ክፍያ መዝጋት</h3>
+      <p class="text-sm font-bold text-slate-700">ጠቅላላ: <span id="pay-total">0</span> ETB</p>
+      <input id="pay-waiter-name" type="text" placeholder="የአስተናጋጅ ስም..." class="w-full rounded-xl px-3 py-2 text-sm font-bold bg-luka-50 border border-slate-200" />
+      <div class="grid grid-cols-2 gap-2" id="pay-fields"></div>
+      <button onclick="payFinalize()" class="w-full brand-gradient text-luka-300 font-extrabold py-3 rounded-xl">ክፍያ ተቀብያለሁ &amp; ደረሰኝ አሳይ</button>
+      <button onclick="toggleModal('modal-pay', false)" class="w-full text-xs font-bold text-slate-600 py-1">ተመለስ</button>
+    </div>
+  </div>
+
+<script>
+// ==================== 1. FIREBASE LIVE SYNC (new-luka-coffee) ====================
+const LUKA_FIREBASE_CONFIG = {
+  databaseURL: 'https://new-luka-coffee-default-rtdb.europe-west1.firebasedatabase.app/'
+};
+
+let lukaDbRef = null;
+let isApplyingRemote = false;
+
+function initFirebaseLiveSync() {
+  const dot = document.getElementById('firebase-dot');
+  const lbl = document.getElementById('firebase-label');
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(LUKA_FIREBASE_CONFIG);
+    }
+    const db = firebase.database();
+    lukaDbRef = db.ref('luka_coffee_state');
+
+    db.ref('.info/connected').on('value', (snap) => {
+      const online = snap.val() === true;
+      if (dot) dot.className = `w-2 h-2 rounded-full ${online ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      if (lbl) lbl.textContent = online ? 'Firebase Live' : 'Offline Cache';
+    });
+
+    lukaDbRef.on('value', (snap) => {
+      const remote = snap.val();
+      if (!remote || typeof remote !== 'object') return;
+      isApplyingRemote = true;
+      sharedState = {
+        ...sharedState,
+        ...remote,
+        orders: Array.isArray(remote.orders) ? remote.orders : (remote.orders ? Object.values(remote.orders) : []),
+        alerts: Array.isArray(remote.alerts) ? remote.alerts : (remote.alerts ? Object.values(remote.alerts) : []),
+        hiddenItemIds: Array.isArray(remote.hiddenItemIds) ? remote.hiddenItemIds : (remote.hiddenItemIds ? Object.values(remote.hiddenItemIds) : []),
+        ratings: Array.isArray(remote.ratings) ? remote.ratings : (remote.ratings ? Object.values(remote.ratings) : []),
+        waiters: Array.isArray(remote.waiters) ? remote.waiters : (remote.waiters ? Object.values(remote.waiters) : sharedState.waiters),
+        paymentAccounts: { ...sharedState.paymentAccounts, ...(remote.paymentAccounts || {}) },
+        houseSpecial: { ...sharedState.houseSpecial, ...(remote.houseSpecial || {}) },
+        finance: { ...sharedState.finance, ...(remote.finance || {}) },
+        inventory: { ...sharedState.inventory, ...(remote.inventory || {}) },
+        recipes: { ...sharedState.recipes, ...(remote.recipes || {}) },
+        loyalty: { ...sharedState.loyalty, ...(remote.loyalty || {}) }
+      };
+      renderAllViews();
+      isApplyingRemote = false;
+    });
+  } catch (err) {
+    console.warn('Firebase init note:', err);
+  }
+}
+
+function pushStateToFirebase() {
+  if (isApplyingRemote || !lukaDbRef) return;
+  lukaDbRef.set({
+    ...sharedState,
+    lastUpdated: Date.now()
+  }).catch(() => {});
+}
+
+// ==================== 2. LUKA COFFEE HERO SLIDER DATA & 30 MENU ITEMS ====================
+const PROXY = 'https://images.higgs.ai/?default=1&output=webp&url=';
+const BASE = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/';
+const imgUrl = (file, w) => `${PROXY}${encodeURIComponent(BASE + file)}&w=${w}&q=85`;
+const vidUrl = (file) => `${BASE}${file}`;
+
+const makeSvgThumb = (bg1, bg2, accent, title) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs><rect width="600" height="400" fill="url(#g)"/><circle cx="300" cy="180" r="95" fill="${accent}" opacity="0.22"/><text x="300" y="340" fill="#fbf6ee" font-family="sans-serif" font-size="24" font-weight="700" text-anchor="middle">${title}</text></svg>`)}`;
+
+const LUKA_SINI_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><rect width="1280" height="720" fill="#ffffff"/><ellipse cx="640" cy="545" rx="170" ry="26" fill="rgba(25,18,12,0.16)"/><path d="M510 385 Q640 245 770 385 Q710 335 640 275 Q570 335 510 385 Z" fill="#59260b"/><circle cx="530" cy="275" r="7" fill="#a85a1c"/><circle cx="645" cy="215" r="9" fill="#8c4412"/><circle cx="745" cy="270" r="7" fill="#a85a1c"/><path d="M515 385 C522 485 565 540 600 540 L680 540 C715 540 758 485 765 385 Z" fill="#f9f7f4" stroke="#e2dcd4" stroke-width="3"/><ellipse cx="640" cy="385" rx="125" ry="18" fill="#2a1105"/><path d="M520 412 Q640 426 760 412" stroke="#d49b4b" stroke-width="4" fill="none"/><ellipse cx="595" cy="468" rx="9" ry="26" fill="#b91c1c"/><ellipse cx="685" cy="468" rx="9" ry="26" fill="#b91c1c"/><line x1="640" y1="440" x2="640" y2="508" stroke="#b91c1c" stroke-width="4"/><polyline points="626,438 626,422 640,432 654,422 654,438" fill="none" stroke="#0d9488" stroke-width="4"/><ellipse cx="430" cy="510" rx="22" ry="14" transform="rotate(-22 430 510)" fill="#3e1d0d"/><ellipse cx="850" cy="505" rx="22" ry="14" transform="rotate(24 850 505)" fill="#3e1d0d"/><ellipse cx="385" cy="420" rx="20" ry="13" transform="rotate(15 385 420)" fill="#4a2310"/><ellipse cx="895" cy="415" rx="20" ry="13" transform="rotate(-18 895 415)" fill="#4a2310"/></svg>`)}`;
+
+const LUKA_MACCHIATO_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0095e8"/><stop offset="1" stop-color="#0073be"/></linearGradient></defs><rect width="1280" height="720" fill="url(#bg)"/><ellipse cx="640" cy="585" rx="150" ry="22" fill="rgba(0,25,50,0.28)"/><rect x="555" y="195" width="170" height="380" rx="24" fill="rgba(255,255,255,0.25)" stroke="#ffffff" stroke-width="4"/><rect x="563" y="420" width="154" height="145" rx="14" fill="#f8fafc"/><rect x="563" y="295" width="154" height="130" fill="#5c2d16"/><rect x="563" y="205" width="154" height="92" rx="14" fill="#ffffff"/><ellipse cx="465" cy="555" rx="20" ry="13" transform="rotate(-15 465 555)" fill="#3b1a0a"/><ellipse cx="815" cy="550" rx="20" ry="13" transform="rotate(20 815 550)" fill="#3b1a0a"/></svg>`)}`;
+
+const HERO_SLIDES = [
+  {
+    id: 'ethiopian-buna',
+    menuId: 'lk-buna',
+    catFilter: 'coffee',
+    stage: '#ffffff',
+    ink: '#060911',
+    muted: '#475569',
+    pill: '#9a5b25',
+    fill: '#060911',
+    fillInk: '#cf9e61',
+    bottomTheme: 'has-light-bottom',
+    tagAm: 'ባህላዊ የኢትዮጵያ ቡና',
+    tagEn: 'ETHIOPIAN CEREMONY',
+    headAm: ['የኢትዮጵያ', 'ቡና በሲኒ'],
+    headEn: ['Ethiopian', 'Buna Sini'],
+    bodyAm: 'በባህላዊ የቡና ስነ-ስርዓት በሲኒ የሚቀርብ ትኩስ የተቆላ ቡና — ጥልቅ መዓዛ እና ንጹህ ጣዕም።',
+    bodyEn: 'Freshly roasted Ethiopian coffee served in a traditional sini — deep aroma and pure heritage.',
+    plate: LUKA_SINI_SVG,
+    video: 'buna.mp4'
+  },
+  {
+    id: 'glass-macchiato',
+    menuId: 'lk-macchiato',
+    catFilter: 'coffee',
+    stage: '#0088d6',
+    ink: '#ffffff',
+    muted: '#e0f2fe',
+    pill: '#fef08a',
+    fill: '#ffffff',
+    fillInk: '#060911',
+    bottomTheme: 'has-dark-bottom',
+    tagAm: 'ስፔሻል ማኪያቶ',
+    tagEn: 'LAYERED ESPRESSO',
+    headAm: ['ማኪያቶ', 'በብርጭቆ'],
+    headEn: ['Glass', 'Macchiato'],
+    bodyAm: 'ጠንካራ ኤስፕሬሶ ከለስላሳ የወተት አረፋ ጋር በብርጭቆ — ለስላሳ እና ጣፋጭ ውህደት።',
+    bodyEn: 'Rich Ethiopian espresso layered with velvety milk microfoam in a tall glass.',
+    plate: LUKA_MACCHIATO_SVG,
+    video: 'macchiato.mp4'
+  },
+  {
+    id: 'night-brew',
+    menuId: 'lk-night-brew',
+    catFilter: 'coldbrew',
+    stage: '#060911',
+    ink: '#f8f6f2',
+    muted: '#cbd5e1',
+    pill: '#cf9e61',
+    fill: '#cf9e61',
+    fillInk: '#060911',
+    bottomTheme: 'has-dark-bottom',
+    tagAm: 'በቀዝቃዛ የተጠመቀ',
+    tagEn: 'SLOW STEEPED',
+    headAm: ['ናይት', 'ብሩ'],
+    headEn: ['Night', 'Brew'],
+    bodyAm: 'ለ18 ሰዓት በቀዝቃዛ ውሃ የተጠመቀ ጠንካራ ኮልድ ብሩ — ዝቅተኛ አሲድ፣ የላቀ ጣዕም።',
+    bodyEn: 'Bold, smooth cold brew steeped for 18 hours — less acidity, deeper flavour.',
+    plate: imgUrl('hf_20261207_100911_51b2fc42-b0ba-407a-9eeb-28b15bf816d4.png', 1920),
+    video: vidUrl('hf_20261207_171126_15e61ce1-6cae-42cf-b9b6-e20890026358.mp4')
+  },
+  {
+    id: 'cold-cream',
+    menuId: 'lk-cold-cream',
+    catFilter: 'coldbrew',
+    stage: '#c3cdd7',
+    ink: '#060911',
+    muted: '#1e293b',
+    pill: '#8a5d28',
+    fill: '#060911',
+    fillInk: '#cf9e61',
+    bottomTheme: 'has-light-bottom',
+    tagAm: 'ጣፋጭ ክሬም',
+    tagEn: 'SWEET CREAM',
+    headAm: ['ቀዝቃዛ', 'ክሬም'],
+    headEn: ['Cold', 'Cream'],
+    bodyAm: 'ለስላሳ የቫኒላ ክሬም ከቀዝቃዛ ኮልድ ብሩ ጋር የተዋሃደ — ለስላሳ እና ቀዝቃዛ።',
+    bodyEn: 'Silky vanilla sweet cream swirled into slow-steeped Ethiopian cold brew.',
+    plate: imgUrl('hf_20261207_100950_60a756f6-7fc8-4ccd-9cbd-0de684c1e8c1.png', 1920),
+    video: vidUrl('hf_20261207_171129_335a7aa6-dc67-4871-bf0c-3f650ed4e3ef.mp4')
+  },
+  {
+    id: 'caramel-dusk',
+    menuId: 'lk-caramel-dusk',
+    catFilter: 'coldbrew',
+    stage: '#0a0500',
+    ink: '#f8f6f2',
+    muted: '#d2c4b4',
+    pill: '#cf9e61',
+    fill: '#cf9e61',
+    fillInk: '#060911',
+    bottomTheme: 'has-dark-bottom',
+    tagAm: 'ወርቃማ ካራሜል',
+    tagEn: 'SALTED CARAMEL',
+    headAm: ['ካራሜል', 'ደስክ'],
+    headEn: ['Caramel', 'Dusk'],
+    bodyAm: 'ወርቃማ ካራሜል ከጥልቅ የተቆላ ኮልድ ብሩ ጋር — ሀብታም፣ ለስላሳ እና ጣፋጭ።',
+    bodyEn: 'Golden salted caramel folded into dark, velvety cold brew.',
+    plate: imgUrl('hf_20261207_100953_8fcb15c8-0bf8-42f4-9af1-5aa97c9dafa4.png', 1920),
+    video: vidUrl('hf_20261207_171132_e50ba198-be5e-4477-9661-dfc3e41d5d9d.mp4')
+  }
+];
+
+const MENU_ITEMS = [
+  { id: 'lk-buna', sub: 'coffee', cat: 'drink', fasting: true, price: 90, am: 'የኢትዮጵያ ቡና በሲኒ', en: 'Ethiopian Buna in Sini', img: LUKA_SINI_SVG },
+  { id: 'lk-macchiato', sub: 'coffee', cat: 'drink', fasting: false, price: 130, am: 'ማኪያቶ በብርጭቆ', en: 'Glass Macchiato', img: LUKA_MACCHIATO_SVG },
+  { id: 'lk-fasting-mac', sub: 'coffee', cat: 'drink', fasting: true, price: 160, am: 'የጾም ማኪያቶ (ለውዝ/አጃ)', en: 'Fasting Almond Macchiato', img: makeSvgThumb('#0e1422', '#1e293b', '#cf9e61', 'Fasting Macchiato') },
+  { id: 'lk-espresso', sub: 'coffee', cat: 'drink', fasting: true, price: 100, am: 'ደብል ኤስፕሬሶ', en: 'Double Espresso', img: makeSvgThumb('#060911', '#182032', '#cf9e61', 'Double Espresso') },
+  { id: 'lk-americano', sub: 'coffee', cat: 'drink', fasting: true, price: 120, am: 'አሜሪካኖ', en: 'Americano', img: makeSvgThumb('#0a0e17', '#1e293b', '#cf9e61', 'Americano') },
+  { id: 'lk-cappuccino', sub: 'coffee', cat: 'drink', fasting: false, price: 170, am: 'ካፑቺኖ', en: 'Cappuccino', img: makeSvgThumb('#141b2d', '#283552', '#f3e7d3', 'Cappuccino') },
+  { id: 'lk-latte', sub: 'coffee', cat: 'drink', fasting: false, price: 180, am: 'ካፌ ላቴ', en: 'Cafe Latte', img: makeSvgThumb('#182238', '#2c3d61', '#f3e7d3', 'Cafe Latte') },
+  { id: 'lk-caramel-latte', sub: 'coffee', cat: 'drink', fasting: false, price: 210, am: 'ካራሜል ላቴ', en: 'Caramel Latte', img: makeSvgThumb('#1f150c', '#452b16', '#cf9e61', 'Caramel Latte') },
+  { id: 'lk-spanish-latte', sub: 'coffee', cat: 'drink', fasting: false, price: 220, am: 'ስፓኒሽ ላቴ', en: 'Spanish Latte', img: makeSvgThumb('#161c2e', '#2c3757', '#cf9e61', 'Spanish Latte') },
+  { id: 'lk-mocha', sub: 'coffee', cat: 'drink', fasting: false, price: 220, am: 'ካፌ ሞካ', en: 'Cafe Mocha', img: makeSvgThumb('#17111a', '#302236', '#cf9e61', 'Cafe Mocha') },
+
+  { id: 'lk-night-brew', sub: 'coldbrew', cat: 'drink', fasting: true, price: 230, am: 'ናይት ብሩ (Night Brew)', en: 'Night Brew Cold Brew', img: imgUrl('hf_20261207_100911_51b2fc42-b0ba-407a-9eeb-28b15bf816d4.png', 800) },
+  { id: 'lk-cold-cream', sub: 'coldbrew', cat: 'drink', fasting: false, price: 260, am: 'ቀዝቃዛ ክሬም (Cold Cream)', en: 'Cold Cream Brew', img: imgUrl('hf_20261207_100950_60a756f6-7fc8-4ccd-9cbd-0de684c1e8c1.png', 800) },
+  { id: 'lk-caramel-dusk', sub: 'coldbrew', cat: 'drink', fasting: false, price: 270, am: 'ካራሜል ደስክ (Caramel Dusk)', en: 'Caramel Dusk Brew', img: imgUrl('hf_20261207_100953_8fcb15c8-0bf8-42f4-9af1-5aa97c9dafa4.png', 800) },
+  { id: 'lk-iced-latte', sub: 'coldbrew', cat: 'drink', fasting: false, price: 200, am: 'አይስ ላቴ', en: 'Iced Latte', img: makeSvgThumb('#0a0e17', '#1e293b', '#cf9e61', 'Iced Latte') },
+  { id: 'lk-iced-coffee', sub: 'coldbrew', cat: 'drink', fasting: true, price: 180, am: 'አይስ ኮፊ', en: 'Iced Black Coffee', img: makeSvgThumb('#060911', '#182032', '#cf9e61', 'Iced Coffee') },
+  { id: 'lk-affogato', sub: 'coldbrew', cat: 'drink', fasting: false, price: 240, am: 'አፎጋቶ (Affogato)', en: 'Espresso Affogato', img: makeSvgThumb('#111827', '#1f2937', '#fef3c7', 'Affogato') },
+
+  { id: 'lk-spiced-tea', sub: 'tea', cat: 'drink', fasting: true, price: 90, am: 'የቀረፋ እና ቅመም ሻይ', en: 'Ethiopian Spiced Tea', img: makeSvgThumb('#1f1209', '#472812', '#cf9e61', 'Spiced Tea') },
+  { id: 'lk-ginger-tea', sub: 'tea', cat: 'drink', fasting: true, price: 110, am: 'ዝንጅብል እና ሎሚ ሻይ', en: 'Ginger Lemon Honey Tea', img: makeSvgThumb('#1e1908', '#453911', '#facc15', 'Ginger Tea') },
+  { id: 'lk-green-tea', sub: 'tea', cat: 'drink', fasting: true, price: 110, am: 'አረንጓዴ ሻይ (Green Tea)', en: 'Organic Green Tea', img: makeSvgThumb('#0a1c14', '#153b2a', '#4ade80', 'Green Tea') },
+  { id: 'lk-moringa-tea', sub: 'tea', cat: 'drink', fasting: true, price: 120, am: 'ሞሪንጋ ሻይ', en: 'Moringa Herbal Tea', img: makeSvgThumb('#0d2116', '#1c452e', '#86efac', 'Moringa Tea') },
+  { id: 'lk-hibiscus-tea', sub: 'tea', cat: 'drink', fasting: true, price: 130, am: 'ሂቢስከስ አይስ ሻይ', en: 'Iced Hibiscus Tea', img: makeSvgThumb('#240914', '#52132c', '#fb7185', 'Hibiscus Tea') },
+
+  { id: 'lk-avocado-juice', sub: 'juice', cat: 'drink', fasting: true, price: 220, am: 'ስፔሻል አቮካዶ ጁስ', en: 'Special Avocado Juice', img: makeSvgThumb('#0c1f14', '#19422a', '#a3e635', 'Avocado Juice') },
+  { id: 'lk-mango-juice', sub: 'juice', cat: 'drink', fasting: true, price: 210, am: 'ትኩስ ማንጎ ጁስ', en: 'Fresh Mango Juice', img: makeSvgThumb('#261806', '#57360c', '#fbbf24', 'Mango Juice') },
+  { id: 'lk-strawberry-juice', sub: 'juice', cat: 'drink', fasting: true, price: 230, am: 'ስትሮበሪ ጁስ', en: 'Fresh Strawberry Juice', img: makeSvgThumb('#260913', '#59142b', '#fb7185', 'Strawberry Juice') },
+  { id: 'lk-special-mix', sub: 'juice', cat: 'drink', fasting: true, price: 250, am: 'ሉካ ስፔሻል ስፕሪስ ጁስ', en: 'Luka Layered Spris Juice', img: makeSvgThumb('#1f0f1a', '#47213b', '#cf9e61', 'Luka Spris Juice') },
+  { id: 'lk-watermelon', sub: 'juice', cat: 'drink', fasting: true, price: 190, am: 'ሀብሀብ ጁስ', en: 'Chilled Watermelon Juice', img: makeSvgThumb('#240a11', '#541627', '#fda4af', 'Watermelon Juice') },
+
+  { id: 'lk-chechebsa', sub: 'breakfast', cat: 'food', fasting: false, price: 320, am: 'ስፔሻል የጤፍ ጨጨብሳ', en: 'Special Teff Chechebsa', img: makeSvgThumb('#211309', '#4d2b13', '#cf9e61', 'Teff Chechebsa') },
+  { id: 'lk-ful', sub: 'breakfast', cat: 'food', fasting: true, price: 280, am: 'ስፔሻል ፉል (የጾም)', en: 'Spiced Ful Medames', img: makeSvgThumb('#1f1108', '#4a2711', '#fb923c', 'Spiced Ful') },
+  { id: 'lk-club-sandwich', sub: 'breakfast', cat: 'food', fasting: false, price: 380, am: 'ሉካ ክለብ ሳንዱች', en: 'Luka Club Sandwich', img: makeSvgThumb('#1c150a', '#423116', '#fde047', 'Club Sandwich') },
+  { id: 'lk-croissant', sub: 'breakfast', cat: 'food', fasting: false, price: 220, am: 'የአልመንድ ክሮይሳንት', en: 'Almond Butter Croissant', img: makeSvgThumb('#21150a', '#4d3016', '#fcd34d', 'Almond Croissant') }
+];
+
+// ==================== 3. HERO SLIDER ENGINE ====================
+let currentSlide = 0;
+let autoSlideTimer = null;
+
+function initHeroSlider() {
+  const host = document.getElementById('lkSlidesHost');
+  const dashes = document.getElementById('lkDashesHost');
+  const stage = document.getElementById('lkHeroStage');
+  if (!host || !dashes) return;
+
+  host.innerHTML = '';
+  dashes.innerHTML = '';
+
+  HERO_SLIDES.forEach((s, idx) => {
+    const slideEl = document.createElement('div');
+    slideEl.className = `lk-slide ${s.bottomTheme} ${idx === 0 ? 'is-active' : ''}`;
+    slideEl.style.color = s.ink;
+
+    const headWords = (currentLang === 'am' ? s.headAm : s.headEn)
+      .map((w, wi) => `<span class="lk-word" style="transition-delay:${0.12 + wi * 0.08}s">${w}</span>`)
+      .join('');
+
+    slideEl.innerHTML = `
+      <div class="lk-art">
+        <img src="${s.plate}" alt="${s.headEn.join(' ')}" />
+        ${s.video ? `<video src="${s.video}" muted playsinline preload="${s.preload || 'metadata'}"></video>` : ''}
+      </div>
+      <div class="lk-copy">
+        <div class="lk-tag" style="color:${s.pill}">${currentLang === 'am' ? s.tagAm : s.tagEn}</div>
+        <h2 class="lk-title">${headWords}</h2>
+        <p class="lk-desc" style="color:${s.muted}">${currentLang === 'am' ? s.bodyAm : s.bodyEn}</p>
+        <div class="lk-cta-row">
+          <button type="button" onclick="orderHeroItem('${s.menuId}')" style="background:${s.fill};color:${s.fillInk}" class="px-6 py-3 rounded-full font-extrabold text-xs sm:text-sm shadow-lg hover:scale-105 transition inline-flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span>${currentLang === 'am' ? 'አሁን ይዘዙ' : 'Order Now'}</span>
+          </button>
+          <button type="button" onclick="browseHeroCategory('${s.catFilter}')" style="border:1.5px solid ${s.ink};color:${s.ink}" class="px-5 py-3 rounded-full font-extrabold text-xs sm:text-sm backdrop-blur-sm hover:opacity-80 transition">
+            ${currentLang === 'am' ? 'ሙሉ ሜኑ ይመልከቱ' : 'Explore Menu'}
+          </button>
+        </div>
+      </div>
+    `;
+
+    const vid = slideEl.querySelector('video');
+    if (vid) {
+      vid.style.opacity = '0';
+      vid.addEventListener('playing', () => { vid.style.opacity = '1'; });
+      vid.addEventListener('ended', () => {
+        if (idx === currentSlide) scheduleNextSlide(1600);
+      });
+      vid.addEventListener('error', () => { vid.remove(); });
+    }
+
+    host.appendChild(slideEl);
+
+    const dash = document.createElement('button');
+    dash.type = 'button';
+    dash.className = `lk-dash ${idx === 0 ? 'is-active' : ''}`;
+    dash.setAttribute('aria-label', s.headEn.join(' '));
+    dash.onclick = () => goToSlide(idx);
+    dashes.appendChild(dash);
+  });
+
+  activateSlideMedia(0);
+
+  let wheelLock = 0;
+  stage.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) < 18) return;
+    const now = Date.now();
+    if (now - wheelLock < 750) return;
+    wheelLock = now;
+    e.preventDefault();
+    goToSlide((currentSlide + (e.deltaY > 0 ? 1 : -1) + HERO_SLIDES.length) % HERO_SLIDES.length);
+  }, { passive: false });
+
+  let touchX = 0;
+  stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 45) {
+      goToSlide((currentSlide + (dx < 0 ? 1 : -1) + HERO_SLIDES.length) % HERO_SLIDES.length);
+    }
+  }, { passive: true });
+}
+
+function scheduleNextSlide(delayMs = 5200) {
+  clearTimeout(autoSlideTimer);
+  autoSlideTimer = setTimeout(() => {
+    if (!document.hidden && currentTab === 'customer') {
+      goToSlide((currentSlide + 1) % HERO_SLIDES.length);
+    }
+  }, delayMs);
+}
+
+function activateSlideMedia(idx) {
+  const slides = document.querySelectorAll('#lkSlidesHost .lk-slide');
+  const stage = document.getElementById('lkHeroStage');
+  if (stage && HERO_SLIDES[idx]) stage.style.backgroundColor = HERO_SLIDES[idx].stage;
+
+  slides.forEach((el, i) => {
+    const vid = el.querySelector('video');
+    if (i === idx && vid) {
+      vid.currentTime = 0;
+      vid.play().catch(() => scheduleNextSlide(4800));
+    } else if (vid) {
+      vid.pause();
+    }
+  });
+  scheduleNextSlide(5600);
+}
+
+function goToSlide(nextIdx) {
+  if (nextIdx === currentSlide) return;
+  const slides = document.querySelectorAll('#lkSlidesHost .lk-slide');
+  const dashes = document.querySelectorAll('#lkDashesHost .lk-dash');
+  if (!slides.length) return;
+
+  slides.forEach((el, i) => {
+    el.classList.remove('is-leaving');
+    if (i === currentSlide) el.classList.add('is-leaving');
+    el.classList.toggle('is-active', i === nextIdx);
+  });
+  dashes.forEach((d, i) => d.classList.toggle('is-active', i === nextIdx));
+  currentSlide = nextIdx;
+  activateSlideMedia(nextIdx);
+}
+
+function orderHeroItem(menuId) {
+  addToCart(menuId);
+  toggleModal('modal-cart', true);
+}
+
+function browseHeroCategory(cat) {
+  filterCategory(cat);
+  const grid = document.getElementById('menu-grid');
+  if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ==================== 4. SHARED STATE & OPERATIONS ENGINE ====================
+let currentLang = 'am';
+let currentTab = 'customer';
+let currentCategory = 'all';
+let fastingOnly = false;
+let menuQuery = '';
+let customerTable = 'Takeaway';
+let splitCount = 1;
+let isAddonMode = false;
+let cart = {};
+let walkinCart = {};
+let wCart = {};
+let wQuery = '';
+let selectedTip = 0;
+let activeModalTableNum = null;
+let currentCashierSubTab = 'tables';
+let stationSubViews = { kitchen: 'active', barista: 'active' };
+let windowSoundMuted = false;
+
+const CAFE_TABLES = Array.from({ length: 20 }, (_, i) => ({
+  id: i + 1,
+  seats: i < 12 ? 4 : 6,
+  zone: i < 10 ? 'Main Lounge' : 'Terrace'
+}));
+
+const LOYALTY = {
+  ETB_PER_POINT: 150,
+  REWARD_POINTS: 20,
+  GROUP_MIN: 2,
+  DRAW_MIN_TOTAL: 1000,
+  PRIZE: 'ነጻ ማኪያቶ / Free Macchiato'
+};
+
+let sharedState = {
+  orders: [],
+  alerts: [],
+  hiddenItemIds: [],
+  houseSpecial: {
+    active: true,
+    itemId: 'lk-night-brew',
+    am: 'ናይት ብሩ (Night Brew)',
+    price: 230,
+    descAm: 'ለ18 ሰዓት በቀዝቃዛ ውሃ የተጠመቀ የሉካ ካፌ ልዩ ኮልድ ብሩ'
+  },
+  ratings: [],
+  paymentAccounts: {
+    telebirrNum: '0981135201',
+    telebirrName: 'Luka Coffee',
+    cbeNum: '1000482910457',
+    cbeName: 'Luka Coffee PLC'
+  },
+  waiters: ['አበበ', 'ሳራ', 'ዳዊት', 'ሜሮን'],
+  loyalty: {
+    '0911223344': { phone: '0911223344', points: 22, spent: 3300, visits: 9, lastOrderTs: Date.now() - 18 * 86400000 },
+    '0922334455': { phone: '0922334455', points: 14, spent: 2100, visits: 5, lastOrderTs: Date.now() - 16 * 86400000 }
+  },
+  finance: { open: 2000, expenses: [{ desc: 'የአቮካዶ እና ማንጎ ግዢ', amt: 1450, by: 'ካሸር' }], close: null },
+  inventory: {
+    ing1: { name: 'የተቆላ የኢትዮጵያ ቡና', unit: 'kg', store: 18.0, kitchen: 0, bar: 4.5, min: 3, cost: 680 },
+    ing2: { name: 'ትኩስ ወተት (Fresh Milk)', unit: 'L', store: 24.0, kitchen: 4.0, bar: 12.0, min: 6, cost: 95 },
+    ing3: { name: 'የአልመንድ ወተት (Fasting)', unit: 'L', store: 8.0, kitchen: 0, bar: 3.5, min: 2, cost: 240 },
+    ing4: { name: 'ካራሜል ሲረፕ (Caramel)', unit: 'L', store: 5.0, kitchen: 0, bar: 2.2, min: 1, cost: 420 },
+    ing5: { name: 'ቫኒላ ክሬም (Sweet Cream)', unit: 'L', store: 6.0, kitchen: 0, bar: 2.5, min: 1.5, cost: 360 },
+    ing6: { name: 'አቮካዶ እና ማንጎ ፍራፍሬ', unit: 'kg', store: 14.0, kitchen: 0, bar: 6.0, min: 3, cost: 130 },
+    ing7: { name: 'የጤፍ ዱቄት እና ቅቤ', unit: 'kg', store: 15.0, kitchen: 5.5, bar: 0, min: 3, cost: 210 },
+    ing8: { name: 'ክሮይሳንት እና ዳቦ', unit: 'pcs', store: 30, kitchen: 14, bar: 0, min: 8, cost: 45 }
+  },
+  recipes: {
+    'lk-buna': { ing1: 0.018 },
+    'lk-macchiato': { ing1: 0.018, ing2: 0.08 },
+    'lk-fasting-mac': { ing1: 0.018, ing3: 0.08 },
+    'lk-night-brew': { ing1: 0.032 },
+    'lk-cold-cream': { ing1: 0.032, ing5: 0.06 },
+    'lk-caramel-dusk': { ing1: 0.032, ing4: 0.03, ing5: 0.04 },
+    'lk-avocado-juice': { ing6: 0.30 },
+    'lk-chechebsa': { ing7: 0.22 },
+    'lk-croissant': { ing8: 1 }
+  }
+};
+
+function escHtml(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  const m = document.getElementById('toast-msg');
+  if (!t || !m) return;
+  m.textContent = msg;
+  t.classList.remove('translate-x-full', 'opacity-0');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.add('translate-x-full', 'opacity-0'), 3200);
+}
+
+function toggleAlertSound() {
+  windowSoundMuted = !windowSoundMuted;
+  document.getElementById('sound-toggle-icon').innerHTML = windowSoundMuted
+    ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`
+    : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+  showToast(windowSoundMuted ? 'ድምፅ ጠፍቷል' : 'ድምፅ በርቷል');
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === 'am' ? 'en' : 'am';
+  document.getElementById('lang-label').textContent = currentLang === 'am' ? 'English' : 'አማርኛ';
+  initHeroSlider();
+  renderAllViews();
+}
+
+function toggleModal(id, show) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (show) {
+    if (id === 'modal-cart') renderCartModal();
+    if (id === 'modal-delivery') renderDeliveryPicker();
+    el.classList.remove('hidden');
+  } else {
+    el.classList.add('hidden');
+    if (id === 'modal-table-detail') activeModalTableNum = null;
+  }
+}
+
+function switchTab(tabName) {
+  currentTab = tabName;
+  document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+  const target = document.getElementById(`view-${tabName}`);
+  if (target) target.classList.remove('hidden');
+
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.classList.remove('bg-luka-300', 'text-luka-950', 'shadow');
+    btn.classList.add('text-luka-100');
+  });
+  const activeBtn = document.getElementById(`tab-${tabName}`);
+  if (activeBtn) {
+    activeBtn.classList.remove('text-luka-100');
+    activeBtn.classList.add('bg-luka-300', 'text-luka-950', 'shadow');
+  }
+  renderAllViews();
+}
+
+// ==================== 5. CUSTOMER LOGIC ====================
+function parseCustomerTableInput(v) {
+  const n = parseInt(v, 10);
+  return (!isNaN(n) && n >= 1 && n <= 50) ? n : 'Takeaway';
+}
+
+function changeCustomerTable(val) {
+  customerTable = parseCustomerTableInput(val);
+  isAddonMode = false;
+  const badge = document.getElementById('table-mode-badge');
+  if (badge) badge.textContent = customerTable === 'Takeaway' ? 'Takeaway' : `ጠረጴዛ #${customerTable}`;
+  renderCustomerView();
+}
+
+function changeSplitCount(delta) {
+  splitCount = Math.max(1, Math.min(20, splitCount + delta));
+  document.getElementById('upfront-guest-count').textContent = splitCount;
+  renderPhoneInputs();
+  refreshDrawHint();
+  renderCustomerView();
+}
+
+function toggleCustomerDrawer(which, force) {
+  const map = { loyalty: 'loyalty-drawer', note: 'note-drawer' };
+  const pId = map[which];
+  if (!pId) return;
+  const p = document.getElementById(pId);
+  const open = typeof force === 'boolean' ? force : p.classList.contains('hidden');
+  document.getElementById('loyalty-drawer').classList.add('hidden');
+  document.getElementById('note-drawer').classList.add('hidden');
+  if (open) p.classList.remove('hidden');
+}
+
+function syncNoteInputs(val) {
+  const a = document.getElementById('customer-upfront-note');
+  const b = document.getElementById('order-note');
+  if (a && a.value !== val) a.value = val;
+  if (b && b.value !== val) b.value = val;
+}
+
+function appendQuickNote(txt) {
+  const a = document.getElementById('customer-upfront-note');
+  const cur = a ? a.value.trim() : '';
+  syncNoteInputs(cur ? `${cur} | ${txt}` : txt);
+  showToast(`ማሳሰቢያ ተጨምሯል: ${txt}`);
+}
+
+function homeGoPoints() {
+  toggleCustomerDrawer('loyalty', true);
+  const el = document.getElementById('cust-phone');
+  if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); }
+}
+
+function normPhone(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.startsWith('251')) d = '0' + d.slice(3);
+  return /^0[79]\d{8}$/.test(d) ? d : '';
+}
+
+function renderPhoneInputs() {
+  const box = document.getElementById('phones-extra');
+  if (!box) return;
+  if (splitCount <= 1) { box.innerHTML = ''; return; }
+  let html = `<p class="text-[11px] font-extrabold text-luka-900">ለቡድን ዕጣ (${splitCount} ሰው) የሁሉም ሰዎች ስልክ ቁጥር ያስገቡ፦</p>`;
+  for (let i = 2; i <= splitCount; i++) {
+    html += `<input id="cust-phone-${i}" type="tel" inputmode="numeric" placeholder="የሰው ${i} ስልክ (09XXXXXXXX)" class="w-full rounded-xl px-3 py-2 text-xs font-bold bg-white border border-slate-200" />`;
+  }
+  box.innerHTML = html;
+}
+
+function refreshDrawHint() {
+  const el = document.getElementById('draw-hint');
+  if (!el) return;
+  const sub = getCartSubtotal();
+  const ok = splitCount >= LOYALTY.GROUP_MIN && sub > LOYALTY.DRAW_MIN_TOTAL;
+  el.textContent = ok
+    ? `ለቡድን ዕጣ ብቁ ናችሁ (${splitCount} ሰው • ${sub} ETB) — ትዕዛዝ ከላኩ በኋላ መንኮራኩሩን ያሽከርክሩ!`
+    : `2+ ሰዎች ሆነው ከ1,000 ብር በላይ ሲያዝዙ የዕጣ ጨዋታ መንኮራኩር ይከፈታል (አሁን: ${splitCount} ሰው • ${sub} ETB)`;
+}
+
+function lookupMyPoints() {
+  const p = normPhone(document.getElementById('cust-phone')?.value);
+  const box = document.getElementById('cust-points');
+  if (!p) { box.textContent = 'ትክክለኛ ስልክ ቁጥር ያስገቡ (09... ወይም 07...)'; return; }
+  const rec = sharedState.loyalty[p] || { points: 0 };
+  const free = Math.floor(rec.points / LOYALTY.REWARD_POINTS);
+  const left = LOYALTY.REWARD_POINTS - (rec.points % LOYALTY.REWARD_POINTS);
+  box.textContent = `${rec.points} ነጥብ አለዎት • ${free > 0 ? `${free} ነጻ ቡና ይጠብቅዎታል!` : `ለቀጣይ ነጻ ቡና ${left} ነጥብ ይቀራል`}`;
+}
+
+function syncCustomerBadges() {
+  const p = normPhone(document.getElementById('cust-phone')?.value);
+  const lbl = document.getElementById('loyalty-toggle-label');
+  if (lbl) lbl.textContent = p ? `✓ ${p.slice(-4)}` : 'ነጥብ / ስልክ';
+}
+
+function filterCategory(cat) {
+  currentCategory = cat;
+  document.querySelectorAll('.cat-btn[data-cat]').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  renderCustomerMenu();
+}
+
+function toggleFastingFilter() {
+  fastingOnly = !fastingOnly;
+  const btn = document.getElementById('btn-fasting-filter');
+  if (btn) btn.classList.toggle('active', fastingOnly);
+  renderCustomerMenu();
+}
+
+function onMenuSearchInput(val) {
+  menuQuery = val;
+  document.getElementById('menu-search-clear')?.classList.toggle('hidden', !val.trim());
+  renderCustomerMenu();
+}
+
+function clearMenuSearch() {
+  const inp = document.getElementById('menu-search');
+  if (inp) inp.value = '';
+  menuQuery = '';
+  document.getElementById('menu-search-clear')?.classList.add('hidden');
+  renderCustomerMenu();
+}
+
+function getEffectiveMenuItems(includeHidden = false) {
+  const hidden = new Set(sharedState.hiddenItemIds || []);
+  const sp = sharedState.houseSpecial;
+  return MENU_ITEMS
+    .filter(m => includeHidden || !hidden.has(m.id))
+    .map(m => (sp && sp.active && m.id === sp.itemId)
+      ? { ...m, am: sp.am || m.am, price: Number(sp.price) || m.price, isSpecial: true }
+      : { ...m, isSpecial: false });
+}
+
+function addToCart(id) {
+  cart[id] = (cart[id] || 0) + 1;
+  renderCustomerMenu();
+  updateFloatingCartBar();
+  refreshDrawHint();
+}
+
+function updateItemQty(id, delta) {
+  const next = (cart[id] || 0) + delta;
+  if (next <= 0) delete cart[id];
+  else cart[id] = next;
+  renderCustomerMenu();
+  updateFloatingCartBar();
+  refreshDrawHint();
+  if (!document.getElementById('modal-cart').classList.contains('hidden')) renderCartModal();
+}
+
+function getCartSubtotal() {
+  const items = getEffectiveMenuItems(true);
+  return Object.entries(cart).reduce((sum, [id, q]) => {
+    const m = items.find(x => x.id === id);
+    return sum + (m ? m.price * q : 0);
+  }, 0);
+}
+
+function renderCustomerMenu() {
+  const grid = document.getElementById('menu-grid');
+  if (!grid) return;
+  const q = menuQuery.trim().toLowerCase();
+  const list = getEffectiveMenuItems(false)
+    .filter(m => currentCategory === 'all' || m.sub === currentCategory)
+    .filter(m => !fastingOnly || m.fasting)
+    .filter(m => !q || (m.am + ' ' + m.en).toLowerCase().includes(q));
+
+  grid.innerHTML = list.map(item => {
+    const qty = cart[item.id] || 0;
+    const title = currentLang === 'am' ? item.am : item.en;
+    const subTitle = currentLang === 'am' ? item.en : item.am;
+    return `
+      <article class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200/70 flex flex-col transition ${qty > 0 ? 'ring-2 ring-luka-950' : ''}">
+        <div class="relative aspect-[4/3] bg-luka-900 overflow-hidden">
+          <img src="${item.img}" alt="${escHtml(title)}" class="w-full h-full object-cover" />
+          ${item.isSpecial ? '<span class="absolute top-2 left-2 brand-gradient-gold text-[10px] font-extrabold px-2 py-0.5 rounded-lg shadow">SPECIAL</span>' : ''}
+          ${item.fasting ? '<span class="absolute top-2 right-2 bg-emerald-700/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">የጾም</span>' : ''}
+          <span class="absolute bottom-2 left-2.5 bg-luka-950/90 text-luka-300 font-black text-xs px-2.5 py-1 rounded-lg">${item.price} ETB</span>
+        </div>
+        <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+          <div>
+            <h3 class="font-extrabold text-luka-950 text-sm leading-snug line-clamp-2">${escHtml(title)}</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${escHtml(subTitle)}</p>
+          </div>
+          ${qty === 0
+            ? `<button onclick="addToCart('${item.id}')" class="w-full min-h-[40px] rounded-xl brand-gradient text-luka-300 font-extrabold text-xs">+ ጨምር</button>`
+            : `<div class="min-h-[40px] rounded-xl bg-luka-950 text-white flex items-center justify-between p-1">
+                 <button onclick="updateItemQty('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-white/15 font-black">−</button>
+                 <span class="font-extrabold text-sm">${qty}</span>
+                 <button onclick="updateItemQty('${item.id}', 1)" class="w-8 h-8 rounded-lg brand-gradient-gold font-black">+</button>
+               </div>`}
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function updateFloatingCartBar() {
+  const bar = document.getElementById('floating-cart-bar');
+  const totalQty = Object.values(cart).reduce((a, b) => a + b, 0);
+  const sub = getCartSubtotal();
+  if (totalQty > 0) {
+    bar.classList.remove('hidden');
+    document.getElementById('cart-count-badge').textContent = totalQty;
+    document.getElementById('cart-bar-subtitle').textContent = `${customerTable === 'Takeaway' ? 'Takeaway' : 'ጠረጴዛ #' + customerTable} · ${splitCount} ሰው`;
+    document.getElementById('cart-bar-total').textContent = `${sub} ETB${splitCount > 1 ? ' · ' + Math.ceil(sub / splitCount) + '/ሰው' : ''}`;
+  } else {
+    bar.classList.add('hidden');
+  }
+}
+
+function selectTip(amount) {
+  selectedTip = amount;
+  document.querySelectorAll('.tip-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.tip) === amount));
+  renderCartModal();
+}
+
+function renderCartModal() {
+  const entries = Object.entries(cart);
+  const items = getEffectiveMenuItems(true);
+  const sub = getCartSubtotal();
+  const total = sub + selectedTip;
+
+  document.getElementById('modal-cart-heading').textContent = `የሉካ ካፌ ትዕዛዝ — ${customerTable === 'Takeaway' ? 'Takeaway' : 'ጠረጴዛ #' + customerTable}`;
+  document.getElementById('cart-sheet-meta').textContent = `${entries.reduce((a, [, q]) => a + q, 0)} ዕቃ · ${splitCount} ሰው`;
+
+  const list = document.getElementById('cart-items-list');
+  list.innerHTML = entries.length === 0
+    ? '<p class="bg-white rounded-2xl p-6 text-center text-sm font-bold text-slate-600">ቅርጫትዎ ባዶ ነው</p>'
+    : entries.map(([id, q]) => {
+        const m = items.find(x => x.id === id);
+        if (!m) return '';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-2xl shadow-sm">
+            <div class="min-w-0">
+              <p class="font-extrabold text-sm text-luka-950 truncate">${escHtml(m.am)}</p>
+              <p class="text-xs text-slate-600">${m.price} ETB × ${q} = <strong>${m.price * q} ETB</strong></p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="updateItemQty('${id}', -1)" class="w-8 h-8 rounded-xl bg-luka-50 font-black">−</button>
+              <span class="font-extrabold text-xs w-5 text-center">${q}</span>
+              <button onclick="updateItemQty('${id}', 1)" class="w-8 h-8 rounded-xl bg-luka-950 text-luka-300 font-black">+</button>
+            </div>
+          </div>`;
+      }).join('');
+
+  document.getElementById('cart-summary-box').innerHTML = `
+    <div class="flex justify-between"><span>ንዑስ ድምር:</span><strong>${sub} ETB</strong></div>
+    <div class="flex justify-between"><span>ጉርሻ (Tip):</span><strong>${selectedTip} ETB</strong></div>
+    <div class="flex justify-between text-base font-extrabold text-luka-950 border-t pt-2"><span>ጠቅላላ ድምር:</span><span>${total} ETB</span></div>
+    ${splitCount > 1 ? `<div class="flex justify-between text-xs font-extrabold bg-luka-50 px-3 py-1.5 rounded-xl"><span>ለ ${splitCount} ሰዎች (በነፍስ ወከፍ):</span><span>${Math.ceil(total / splitCount)} ETB</span></div>` : ''}
+  `;
+  document.getElementById('cart-submit-total').textContent = `${total} ETB`;
+  renderAllPaymentCopyBoxes();
+}
+
+function getActiveTableOrder(tbl) {
+  if (!tbl || tbl === 'Takeaway' || tbl === 'Delivery') return null;
+  return (sharedState.orders || []).find(o => Number(o.table) === Number(tbl) && o.status !== 'paid') || null;
+}
+
+function calculateOrderTotals(o) {
+  const confirmedSub = (o.items || []).reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+  const pendingSub = (o.pendingItems || []).reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+  const confirmedTotal = confirmedSub + Number(o.tip || 0);
+  const pendingTotal = pendingSub + Number(o.pendingTip || 0);
+  return { confirmedTotal, pendingTotal, combinedTotal: confirmedTotal + pendingTotal };
+}
+
+function submitCustomerOrder() {
+  const entries = Object.entries(cart);
+  if (!entries.length) return;
+  const items = getEffectiveMenuItems(true);
+  const newItems = entries.map(([id, qty]) => {
+    const m = items.find(x => x.id === id);
+    return { uid: `${id}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, id: m.id, am: m.am, en: m.en, cat: m.cat, price: m.price, qty, ready: false, served: false };
+  });
+
+  const note = (document.getElementById('order-note')?.value || document.getElementById('customer-upfront-note')?.value || '').trim();
+  const phone = normPhone(document.getElementById('cust-phone')?.value);
+  const existing = getActiveTableOrder(customerTable);
+  const sub = newItems.reduce((s, i) => s + i.price * i.qty, 0);
+
+  if (existing) {
+    existing.pendingItems = [...(existing.pendingItems || []), ...newItems];
+    existing.pendingTip = (Number(existing.pendingTip) || 0) + Number(selectedTip);
+    if (note) existing.note = existing.note ? `${existing.note} | ${note}` : note;
+    sharedState.alerts.unshift({ id: `alt_${Date.now()}`, channel: 'customer', text: `ጠረጴዛ #${customerTable}: ተጨማሪ ትዕዛዝ (Add-on) ቀርቧል!`, seen: false, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+  } else {
+    const orderObj = {
+      id: `LUKA-${Math.floor(1000 + Math.random() * 9000)}`,
+      table: customerTable,
+      guestCount: splitCount,
+      source: customerTable === 'Takeaway' ? 'QR Takeaway' : 'QR Scan',
+      status: 'active',
+      items: newItems,
+      pendingItems: [],
+      tip: Number(selectedTip),
+      pendingTip: 0,
+      total: sub + Number(selectedTip),
+      note,
+      phone,
+      seenKitchen: false,
+      seenBarista: false,
+      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      createdTs: Date.now()
+    };
+    sharedState.orders.unshift(orderObj);
+    sharedState.alerts.unshift({ id: `new_${Date.now()}`, channel: 'customer', text: `${customerTable === 'Takeaway' ? 'Takeaway' : 'ጠረጴዛ #' + customerTable}: አዲስ ትዕዛዝ (${orderObj.total} ETB)`, seen: false, time: orderObj.createdAt });
+
+    if (splitCount >= LOYALTY.GROUP_MIN && orderObj.total > LOYALTY.DRAW_MIN_TOTAL) {
+      setTimeout(() => openWheelPage(orderObj), 450);
+    }
+  }
+
+  cart = {};
+  selectedTip = 0;
+  isAddonMode = false;
+  syncNoteInputs('');
+  toggleModal('modal-cart', false);
+  renderAllViews();
+  pushStateToFirebase();
+  showToast('ትዕዛዝዎ ለኪችን፣ ባሪስታ እና ካሸር ተልኳል!');
+}
+
+function enableAddonMode() { isAddonMode = true; renderCustomerView(); }
+function cancelAddonMode() { isAddonMode = false; cart = {}; renderCustomerView(); }
+
+function callWaiter(type) {
+  const labels = { waiter: 'አስተናጋጅ ይፈልጋሉ', bill: 'ሂሳብ ይፈልጋሉ', water: 'ውሃ ይፈልጋሉ' };
+  const loc = customerTable === 'Takeaway' ? 'Takeaway' : `ጠረጴዛ #${customerTable}`;
+  sharedState.alerts.unshift({ id: `call_${Date.now()}`, channel: 'customer', text: `${loc}: ${labels[type] || labels.waiter}!`, seen: false, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+  document.getElementById('waiter-menu')?.classList.add('hidden');
+  renderAllViews();
+  pushStateToFirebase();
+  showToast(`${loc} ጥሪዎ ለካሸር እና አስተናጋጅ ተልኳል!`);
+}
+
+function renderCustomerView() {
+  const activeOrder = getActiveTableOrder(customerTable);
+  const lockedPanel = document.getElementById('customer-locked-panel');
+  const menuWrapper = document.getElementById('customer-menu-wrapper');
+  const addonBanner = document.getElementById('addon-mode-banner');
+  const tracker = document.getElementById('customer-tracker');
+
+  if (activeOrder) {
+    lockedPanel.classList.remove('hidden');
+    document.getElementById('locked-table-num').textContent = customerTable;
+    const hasPending = activeOrder.pendingItems && activeOrder.pendingItems.length > 0;
+    document.getElementById('pending-addon-alert').classList.toggle('hidden', !hasPending);
+
+    document.getElementById('locked-items-list').innerHTML = activeOrder.items.map(i => `
+      <div class="flex justify-between py-1.5 border-b border-slate-200/70">
+        <span>${i.qty}x ${escHtml(i.am)} ${i.ready ? '<span class="text-xs text-emerald-700 font-bold">(ተዘጋጅቷል)</span>' : '<span class="text-xs text-amber-700">(በመዘጋጀት ላይ)</span>'}</span>
+        <strong>${i.price * i.qty} ETB</strong>
+      </div>
+    `).join('');
+
+    const totals = calculateOrderTotals(activeOrder);
+    document.getElementById('locked-bill-math').innerHTML = `
+      <div class="flex justify-between font-extrabold text-base text-luka-950">
+        <span>ጠቅላላ የሚከፈል ሂሳብ:</span>
+        <span class="text-emerald-800">${totals.combinedTotal} ETB</span>
+      </div>
+    `;
+    document.getElementById('split-count-display').textContent = `${splitCount} ሰው`;
+    document.getElementById('locked-split-amount').textContent = `${Math.ceil(totals.combinedTotal / splitCount)} ETB`;
+
+    const doneCnt = activeOrder.items.filter(i => i.ready).length;
+    tracker.classList.remove('hidden');
+    tracker.innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="font-extrabold text-sm text-luka-950">የትዕዛዝዎ ቀጥታ ሁኔታ (${activeOrder.id})</span>
+        <span class="text-xs font-extrabold bg-luka-50 px-3 py-1 rounded-lg">${doneCnt}/${activeOrder.items.length} ዝግጁ</span>
+      </div>
+    `;
+
+    if (isAddonMode) {
+      menuWrapper.classList.remove('hidden');
+      addonBanner.classList.remove('hidden');
+      document.getElementById('addon-live-math').textContent = `የመጀመሪያው ሂሳብ: ${totals.combinedTotal} ETB + አሁን የተጨመረ: ${getCartSubtotal()} ETB = ${totals.combinedTotal + getCartSubtotal()} ETB`;
+    } else {
+      menuWrapper.classList.add('hidden');
+      addonBanner.classList.add('hidden');
+    }
+  } else {
+    lockedPanel.classList.add('hidden');
+    tracker.classList.add('hidden');
+    menuWrapper.classList.remove('hidden');
+    addonBanner.classList.add('hidden');
+  }
+
+  const sp = sharedState.houseSpecial;
+  const spEl = document.getElementById('home-special');
+  if (spEl && sp && sp.active) {
+    spEl.innerHTML = `
+      <button onclick="openSpecialPopup()" class="w-full text-left flex items-center justify-between gap-3 bg-white rounded-2xl p-3.5 shadow-sm border border-luka-300/35 hover:bg-luka-50 transition">
+        <div>
+          <p class="text-[10px] font-extrabold text-luka-600 uppercase tracking-wider">Luka Featured Special</p>
+          <p class="font-extrabold text-sm text-luka-950">${escHtml(sp.am)}</p>
+          <p class="text-[11px] text-slate-600">${escHtml(sp.descAm || '')}</p>
+        </div>
+        <span class="brand-gradient-gold font-black text-xs px-3 py-1.5 rounded-full shrink-0">${sp.price} ETB</span>
+      </button>
+    `;
+  }
+
+  renderCustomerMenu();
+  updateFloatingCartBar();
+  renderAllPaymentCopyBoxes();
+}
+
+function openSpecialPopup() {
+  const sp = sharedState.houseSpecial;
+  if (!sp) return;
+  const m = MENU_ITEMS.find(x => x.id === sp.itemId) || MENU_ITEMS[0];
+  document.getElementById('special-modal-img').src = m.img;
+  document.getElementById('special-modal-title').textContent = sp.am;
+  document.getElementById('special-modal-desc').textContent = sp.descAm || '';
+  document.getElementById('special-modal-price').textContent = sp.price;
+  toggleModal('modal-special', true);
+}
+
+function orderTodaysSpecial() {
+  const sp = sharedState.houseSpecial;
+  addToCart(sp.itemId || 'lk-night-brew');
+  toggleModal('modal-special', false);
+  showToast(`${sp.am} ወደ ቅርጫት ተጨምሯል!`);
+}
+
+// ==================== 6. GROUP PRIZE SPIN WHEEL ====================
+let WH = null;
+(function initWheelSvg() {
+  const svg = document.getElementById('wheel-svg');
+  if (!svg) return;
+  let h = '';
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i * 45 - 90) * Math.PI / 180;
+    const a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
+    const am = (a0 + a1) / 2;
+    const label = i % 2 ? 'LUKA' : 'GIFT';
+    h += `<path d="M0 0 L${98 * Math.cos(a0)} ${98 * Math.sin(a0)} A98 98 0 0 1 ${98 * Math.cos(a1)} ${98 * Math.sin(a1)} Z" fill="${i % 2 ? '#0e1422' : '#cf9e61'}" stroke="#fff" stroke-width="1.5"/>
+          <text x="${62 * Math.cos(am)}" y="${62 * Math.sin(am) + 4}" font-size="11" font-weight="800" fill="${i % 2 ? '#cf9e61' : '#060911'}" text-anchor="middle">${label}</text>`;
+  }
+  svg.innerHTML = '<g id="wheel-g">' + h + '</g><circle r="11" fill="#060911" stroke="#cf9e61" stroke-width="3"/>';
+})();
+
+function openWheelPage(orderObj) {
+  const ord = orderObj || getActiveTableOrder(customerTable);
+  const sub = ord ? ord.total : getCartSubtotal();
+  const eligible = splitCount >= LOYALTY.GROUP_MIN && sub > LOYALTY.DRAW_MIN_TOTAL;
+  WH = { won: Math.random() < 0.45, rot: 0, busy: false, eligible };
+  const g = document.getElementById('wheel-svg');
+  g.style.transition = 'none';
+  g.style.transform = 'rotate(0deg)';
+  document.getElementById('wheel-result').textContent = '';
+  const btn = document.getElementById('wheel-btn');
+  if (eligible) {
+    btn.classList.remove('hidden');
+    document.getElementById('wheel-info').textContent = `${splitCount} ሰዎች (${sub} ETB) — ዕድልዎን ይሞክሩ!`;
+  } else {
+    btn.classList.add('hidden');
+    document.getElementById('wheel-info').textContent = 'ለዕጣ ለመግባት 2+ ሰዎች ሆነው ከ1,000 ብር በላይ ማዘዝ ያስፈልጋል።';
+  }
+  document.getElementById('modal-wheel').classList.remove('hidden');
+}
+
+function spinWheel() {
+  if (!WH || WH.busy || !WH.eligible) return;
+  WH.busy = true;
+  const k = WH.won ? [0, 2, 4, 6][Math.floor(Math.random() * 4)] : [1, 3, 5, 7][Math.floor(Math.random() * 4)];
+  WH.rot += 360 * 5 + (360 - (k * 45 + 22.5));
+  const g = document.getElementById('wheel-svg');
+  g.style.transition = 'transform 4.2s cubic-bezier(.12,.7,.1,1)';
+  g.style.transform = `rotate(${WH.rot}deg)`;
+  document.getElementById('wheel-btn').classList.add('hidden');
+  setTimeout(() => {
+    document.getElementById('wheel-result').textContent = WH.won
+      ? `እንኳን ደስ አለዎት! ${LOYALTY.PRIZE} አሸንፈዋል — ለካሸሩ ያሳዩ!`
+      : 'በዚህ ጊዜ አልወጣም — ሌላ ጊዜ እንደገና ይሞክሩ!';
+  }, 4300);
+}
+
+// ==================== 7. ONE-TAP PAYMENT COPY & DELIVERY ====================
+function copyTextValue(val, label, btn) {
+  const ta = document.createElement('textarea');
+  ta.value = val;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+  if (btn) {
+    const old = btn.textContent;
+    btn.classList.add('is-copied');
+    btn.textContent = '✓ ተቀድቷል';
+    setTimeout(() => { btn.classList.remove('is-copied'); btn.textContent = old; }, 1600);
+  }
+  showToast(`${label} (${val}) ተቀድቷል!`);
+}
+
+function renderAllPaymentCopyBoxes() {
+  const pa = sharedState.paymentAccounts;
+  const html = `
+    <div class="bg-luka-50 border border-slate-200 rounded-2xl p-3 space-y-2 text-xs">
+      <p class="font-extrabold text-luka-950">ፈጣን የክፍያ ቁጥር ኮፒ (One-Tap Pay Copy)</p>
+      <div class="flex items-center justify-between bg-white rounded-xl px-3 py-2 border border-slate-200/70">
+        <div><p class="text-[10px] font-bold text-slate-500">Telebirr · ${escHtml(pa.telebirrName)}</p><p class="font-mono font-black text-sm">${escHtml(pa.telebirrNum)}</p></div>
+        <button type="button" onclick="copyTextValue('${escHtml(pa.telebirrNum)}', 'Telebirr', this)" class="dk-pay-copy-btn brand-gradient text-luka-300 px-3 py-1.5 rounded-lg font-extrabold">ቅዳ / Copy</button>
+      </div>
+      ${pa.cbeNum ? `
+      <div class="flex items-center justify-between bg-white rounded-xl px-3 py-2 border border-slate-200/70">
+        <div><p class="text-[10px] font-bold text-slate-500">CBE · ${escHtml(pa.cbeName)}</p><p class="font-mono font-black text-sm">${escHtml(pa.cbeNum)}</p></div>
+        <button type="button" onclick="copyTextValue('${escHtml(pa.cbeNum)}', 'CBE', this)" class="dk-pay-copy-btn brand-gradient-gold px-3 py-1.5 rounded-lg font-extrabold">ቅዳ / Copy</button>
+      </div>` : ''}
+    </div>
+  `;
+  ['cart-payment-copy', 'delivery-payment-copy', 'locked-payment-copy'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  });
+}
+
+function savePaymentAccountsFromCashier() {
+  sharedState.paymentAccounts = {
+    telebirrNum: document.getElementById('pay-telebirr-num').value.trim(),
+    telebirrName: document.getElementById('pay-telebirr-name').value.trim(),
+    cbeNum: document.getElementById('pay-cbe-num').value.trim(),
+    cbeName: document.getElementById('pay-cbe-name').value.trim()
+  };
+  renderAllPaymentCopyBoxes();
+  pushStateToFirebase();
+  showToast('የክፍያ ሂሳብ ቁጥሮች ተቀምጠዋል!');
+}
+
+let delivCart = {};
+function renderDeliveryPicker() {
+  const el = document.getElementById('deliv-menu-picker');
+  if (!el) return;
+  el.innerHTML = getEffectiveMenuItems(false).slice(0, 14).map(m => `
+    <div class="flex items-center justify-between bg-luka-50 p-2 rounded-xl text-xs">
+      <span class="font-bold">${escHtml(m.am)} (${m.price} ETB)</span>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="delivCart['${m.id}']=Math.max(0,(delivCart['${m.id}']||0)-1);renderDeliveryPicker()" class="w-7 h-7 rounded-lg bg-white font-bold">−</button>
+        <span class="font-extrabold w-4 text-center">${delivCart[m.id] || 0}</span>
+        <button type="button" onclick="delivCart['${m.id}']=(delivCart['${m.id}']||0)+1;renderDeliveryPicker()" class="w-7 h-7 rounded-lg bg-luka-950 text-luka-300 font-bold">+</button>
+      </div>
+    </div>
+  `).join('');
+  const sub = Object.entries(delivCart).reduce((s, [id, q]) => {
+    const m = MENU_ITEMS.find(x => x.id === id);
+    return s + (m ? m.price * q : 0);
+  }, 0);
+  document.getElementById('deliv-total').textContent = sub ? `ድምር: ${sub} + 50 ETB ዲሊቨሪ = ${sub + 50} ETB` : '';
+}
+
+function submitDeliveryOrder() {
+  const name = document.getElementById('deliv-name').value.trim();
+  const phone = document.getElementById('deliv-phone').value.trim();
+  const addr = document.getElementById('deliv-address').value.trim();
+  const picked = Object.entries(delivCart).filter(([, q]) => q > 0);
+  if (!name || !phone || !addr || !picked.length) {
+    showToast('እባክዎ ስም፣ ስልክ፣ አድራሻ እና ምርት ይሙሉ!');
+    return;
+  }
+  const items = picked.map(([id, q]) => {
+    const m = MENU_ITEMS.find(x => x.id === id);
+    return { uid: `dl_${id}_${Date.now()}`, id, am: m.am, en: m.en, cat: m.cat, price: m.price, qty: q, ready: false };
+  });
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0) + 50;
+  const ord = {
+    id: `DELIV-${Math.floor(1000 + Math.random() * 9000)}`,
+    table: 'Delivery',
+    source: 'Luka Delivery',
+    status: 'active',
+    items,
+    pendingItems: [],
+    tip: 0,
+    total,
+    note: `${name} (${phone}) — ${addr}`,
+    createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    createdTs: Date.now()
+  };
+  sharedState.orders.unshift(ord);
+  sharedState.alerts.unshift({ id: `dl_${Date.now()}`, channel: 'customer', text: `አዲስ ዲሊቨሪ ${ord.id} (${name} - ${phone}) — ${total} ETB`, seen: false, time: ord.createdAt });
+  delivCart = {};
+  toggleModal('modal-delivery', false);
+  renderAllViews();
+  pushStateToFirebase();
+  showToast(`የዲሊቨሪ ትዕዛዝ ${ord.id} ተልኳል!`);
+}
+
+// ==================== 8. KITCHEN & BARISTA KDS ====================
+function setStationSubView(station, mode) {
+  stationSubViews[station] = mode;
+  renderStationKDS(station);
+}
+
+function markItemReady(orderId, itemUid, station) {
+  const ord = sharedState.orders.find(o => o.id === orderId);
+  if (!ord) return;
+  const item = ord.items.find(i => i.uid === itemUid);
+  if (item && !item.ready) {
+    item.ready = true;
+    const rec = sharedState.recipes[item.id] || {};
+    const loc = item.cat === 'drink' ? 'bar' : 'kitchen';
+    Object.entries(rec).forEach(([ingId, qtyPerUnit]) => {
+      if (sharedState.inventory[ingId]) {
+        sharedState.inventory[ingId][loc] = Math.max(0, Number((sharedState.inventory[ingId][loc] - qtyPerUnit * item.qty).toFixed(2)));
+      }
+    });
+    sharedState.alerts.unshift({
+      id: `rdy_${Date.now()}`,
+      channel: station,
+      text: `${ord.table === 'Takeaway' ? 'Takeaway' : 'ጠረጴዛ #' + ord.table}: ${item.qty}x ${item.am} ተዘጋጅቷል!`,
+      seen: false,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    renderAllViews();
+    pushStateToFirebase();
+    showToast(`${item.am} ዝግጁ ሆኗል!`);
+  }
+}
+
+function acknowledgeAllStation(station) {
+  const cat = station === 'kitchen' ? 'food' : 'drink';
+  sharedState.orders.forEach(o => {
+    if (o.items.some(i => i.cat === cat)) {
+      if (station === 'kitchen') o.seenKitchen = true;
+      else o.seenBarista = true;
+    }
+  });
+  renderAllViews();
+  pushStateToFirebase();
+}
+
+function renderStationKDS(station) {
+  const cat = station === 'kitchen' ? 'food' : 'drink';
+  const grid = document.getElementById(`${station}-orders-grid`);
+  if (!grid) return;
+  const sub = stationSubViews[station] || 'active';
+  const stOrders = sharedState.orders.filter(o => o.items.some(i => i.cat === cat));
+  const active = stOrders.filter(o => o.status !== 'paid' && o.items.filter(i => i.cat === cat).some(i => !i.ready));
+  const served = stOrders.filter(o => o.items.filter(i => i.cat === cat).every(i => i.ready));
+
+  document.getElementById(`count-${station}-active`).textContent = active.length;
+  document.getElementById(`count-${station}-served`).textContent = served.length;
+
+  const list = sub === 'active' ? active : served;
+  grid.innerHTML = list.length === 0
+    ? '<div class="col-span-full bg-white rounded-3xl p-10 text-center font-bold text-slate-600">በአሁኑ ሰዓት ትዕዛዝ የለም</div>'
+    : list.map(o => {
+        const items = o.items.filter(i => i.cat === cat);
+        return `
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+            <div class="flex justify-between items-center border-b pb-2">
+              <div>
+                <p class="font-extrabold text-base text-luka-950">${o.table === 'Takeaway' ? 'Takeaway' : (o.table === 'Delivery' ? 'Delivery' : 'ጠረጴዛ #' + o.table)}</p>
+                <p class="text-[11px] text-slate-500">${o.id} • ${o.createdAt}</p>
+              </div>
+              <button onclick="printConfirmedOrderPaper('${o.id}', 'order')" class="bg-luka-50 border border-slate-200 px-2.5 py-1 rounded-lg text-xs font-extrabold">ትኬት</button>
+            </div>
+            ${o.note ? `<p class="bg-amber-50 text-xs font-bold p-2 rounded-xl">${escHtml(o.note)}</p>` : ''}
+            <div class="space-y-2">
+              ${items.map(i => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl ${i.ready ? 'bg-emerald-50' : 'bg-luka-50'}">
+                  <span class="font-extrabold text-sm ${i.ready ? 'line-through text-emerald-700' : ''}">${i.qty}x ${escHtml(i.am)}</span>
+                  ${i.ready
+                    ? '<span class="text-xs font-extrabold text-emerald-700">✓ ዝግጁ</span>'
+                    : `<button onclick="markItemReady('${o.id}', '${i.uid}', '${station}')" class="brand-gradient text-luka-300 text-xs font-extrabold px-3 py-1.5 rounded-lg">✓ Ready</button>`}
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }).join('');
+}
+
+// ==================== 9. CASHIER, FISCAL RECEIPT (15% VAT), CASH DRAWER & REPORTS ====================
+function setCashierSubTab(key) {
+  currentCashierSubTab = key;
+  ['tables', 'pos', 'delivery', 'menu', 'reports'].forEach(k => {
+    document.getElementById(`cashier-pane-${k}`)?.classList.toggle('hidden', k !== key);
+    document.getElementById(`cashier-tab-${k}`)?.classList.toggle('is-active', k === key);
+  });
+  renderCashierView();
+}
+
+function renderCashierView() {
+  const paid = sharedState.orders.filter(o => o.status === 'paid');
+  const rev = paid.reduce((s, o) => s + Number(o.total || 0), 0);
+  const qrRev = paid.filter(o => o.source.startsWith('QR')).reduce((s, o) => s + Number(o.total || 0), 0);
+  const posRev = rev - qrRev;
+  const active = sharedState.orders.filter(o => o.status !== 'paid');
+
+  document.getElementById('stat-revenue').textContent = `${rev} ETB`;
+  document.getElementById('stat-split-source').textContent = `QR: ${qrRev} ETB | POS: ${posRev} ETB`;
+  document.getElementById('stat-active-count').textContent = `${active.length} / 20`;
+
+  const tGrid = document.getElementById('cashier-tables-grid');
+  if (tGrid) {
+    tGrid.innerHTML = CAFE_TABLES.map(t => {
+      const ord = getActiveTableOrder(t.id);
+      const hasAddon = ord && ord.pendingItems && ord.pendingItems.length > 0;
+      const cls = ord ? (hasAddon ? 'bg-amber-50 ring-2 ring-amber-500' : 'bg-luka-950 text-white border border-luka-300/40') : 'bg-luka-50 border border-slate-200/70';
+      return `
+        <div onclick="openCashierTableModal(${t.id})" class="cursor-pointer rounded-2xl p-3.5 transition ${cls}">
+          <div class="flex justify-between items-center font-extrabold text-sm">
+            <span>ጠረጴዛ #${t.id}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded ${ord ? 'bg-luka-300 text-luka-950' : 'bg-white text-slate-600'}">${ord ? (hasAddon ? 'Add-on' : 'የተያዘ') : 'ነጻ'}</span>
+          </div>
+          <p class="text-xs mt-1.5 opacity-80">${ord ? calculateOrderTotals(ord).combinedTotal + ' ETB' : t.zone}</p>
+        </div>`;
+    }).join('');
+  }
+
+  const openOrders = active.filter(o => !Number(o.table));
+  const openCard = document.getElementById('cashier-open-orders-card');
+  const openList = document.getElementById('cashier-open-orders-list');
+  if (openCard && openList) {
+    openCard.classList.toggle('hidden', openOrders.length === 0);
+    openList.innerHTML = openOrders.map(o => `
+      <div class="bg-luka-50 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <p class="font-extrabold text-sm">${escHtml(o.table)} • ${o.id}</p>
+          <p class="text-xs text-slate-600">${o.items.map(i => `${i.qty}x ${i.am}`).join(', ')}</p>
+        </div>
+        <button onclick="openPayModal('${o.id}')" class="brand-gradient text-luka-300 text-xs font-extrabold px-3 py-2 rounded-xl">${calculateOrderTotals(o).combinedTotal} ETB ዝጋ</button>
+      </div>
+    `).join('');
+  }
+
+  ['customer', 'kitchen', 'barista'].forEach(ch => {
+    const list = sharedState.alerts.filter(a => a.channel === ch);
+    document.getElementById(`count-ch-${ch}`).textContent = list.filter(a => !a.seen).length;
+    document.getElementById(`list-ch-${ch}`).innerHTML = list.length === 0
+      ? '<p class="text-xs text-slate-500">መልዕክት የለም</p>'
+      : list.slice(0, 10).map(a => `
+        <div class="bg-white p-2.5 rounded-xl text-xs flex justify-between items-start gap-2">
+          <p class="font-bold">${escHtml(a.text)} <span class="text-[10px] text-slate-400">(${a.time})</span></p>
+          ${!a.seen ? `<button onclick="a.seen=true;renderCashierView()" class="bg-luka-950 text-luka-300 px-2 py-0.5 rounded text-[10px]">✓</button>` : ''}
+        </div>`).join('');
+  });
+
+  const posGrid = document.getElementById('cashier-pos-menu-grid');
+  if (posGrid) {
+    posGrid.innerHTML = getEffectiveMenuItems(false).map(m => {
+      const q = walkinCart[m.id] || 0;
+      return `
+        <div class="bg-luka-50 rounded-2xl p-3 flex flex-col justify-between gap-2">
+          <div><p class="font-extrabold text-xs">${escHtml(m.am)}</p><p class="text-[11px] text-slate-600">${m.price} ETB</p></div>
+          <div class="flex items-center justify-between bg-white rounded-xl px-2 py-1">
+            <button onclick="walkinCart['${m.id}']=Math.max(0,(walkinCart['${m.id}']||0)-1);renderCashierView()" class="w-6 h-6 font-bold">−</button>
+            <span class="font-extrabold text-xs">${q}</span>
+            <button onclick="walkinCart['${m.id}']=(walkinCart['${m.id}']||0)+1;renderCashierView()" class="w-6 h-6 bg-luka-950 text-luka-300 rounded font-bold">+</button>
+          </div>
+        </div>`;
+    }).join('');
+    const wTot = Object.entries(walkinCart).reduce((s, [id, q]) => {
+      const m = MENU_ITEMS.find(x => x.id === id);
+      return s + (m ? m.price * q : 0);
+    }, 0);
+    document.getElementById('walkin-inline-total').textContent = `${wTot} ETB`;
+  }
+
+  const delivPanel = document.getElementById('cashier-delivery-panel');
+  if (delivPanel) {
+    const dels = sharedState.orders.filter(o => o.table === 'Delivery' && o.status !== 'paid');
+    delivPanel.innerHTML = dels.length === 0
+      ? '<p class="text-xs text-slate-500">ንቁ ዲሊቨሪ ትዕዛዝ የለም</p>'
+      : dels.map(o => `<div class="bg-luka-50 p-3 rounded-xl flex justify-between items-center text-xs"><div><strong>${o.id}</strong> — ${escHtml(o.note)}</div><button onclick="openPayModal('${o.id}')" class="brand-gradient text-luka-300 px-3 py-1.5 rounded-lg font-bold">${o.total} ETB ዝጋ</button></div>`).join('');
+  }
+  const pa = sharedState.paymentAccounts;
+  if (document.getElementById('pay-telebirr-num')) {
+    document.getElementById('pay-telebirr-num').value = pa.telebirrNum;
+    document.getElementById('pay-telebirr-name').value = pa.telebirrName;
+    document.getElementById('pay-cbe-num').value = pa.cbeNum;
+    document.getElementById('pay-cbe-name').value = pa.cbeName;
+  }
+
+  const sel = document.getElementById('special-item-select');
+  if (sel && !sel.options.length) {
+    sel.innerHTML = MENU_ITEMS.map(m => `<option value="${m.id}">${m.am} (${m.price} ETB)</option>`).join('');
+    sel.value = sharedState.houseSpecial.itemId;
+    document.getElementById('special-name-am').value = sharedState.houseSpecial.am;
+    document.getElementById('special-price-input').value = sharedState.houseSpecial.price;
+  }
+  const stockVisGrid = document.getElementById('cashier-stock-grid');
+  if (stockVisGrid) {
+    const hidden = new Set(sharedState.hiddenItemIds || []);
+    document.getElementById('hidden-items-counter').textContent = `የተደበቁ: ${hidden.size}`;
+    stockVisGrid.innerHTML = MENU_ITEMS.map(m => {
+      const isH = hidden.has(m.id);
+      return `
+        <div class="p-2.5 rounded-xl ${isH ? 'bg-red-50' : 'bg-luka-50'} flex flex-col justify-between gap-2 text-xs">
+          <span class="font-extrabold ${isH ? 'line-through text-red-700' : ''}">${escHtml(m.am)}</span>
+          <button onclick="toggleItemVisibility('${m.id}')" class="px-2 py-1 rounded-lg font-bold text-white ${isH ? 'bg-emerald-700' : 'bg-red-600'}">${isH ? 'መልስ' : 'ደብቅ'}</button>
+        </div>`;
+    }).join('');
+  }
+
+  renderFin();
+  renderLapsed();
+  const rLog = document.getElementById('cashier-ratings-log');
+  if (rLog) {
+    rLog.innerHTML = sharedState.ratings.length === 0
+      ? '<p class="text-xs text-slate-500">ገና የተሰጠ ሬቲንግ የለም</p>'
+      : sharedState.ratings.map(r => `<div class="bg-luka-50 p-2.5 rounded-xl text-xs"><strong>${'★'.repeat(r.stars)}</strong> (${r.table}) — ${escHtml(r.comment || '')}</div>`).join('');
+  }
+}
+
+function toggleItemVisibility(id) {
+  const s = new Set(sharedState.hiddenItemIds || []);
+  if (s.has(id)) s.delete(id); else s.add(id);
+  sharedState.hiddenItemIds = Array.from(s);
+  renderAllViews();
+  pushStateToFirebase();
+}
+
+function onSelectSpecialMenuItem(id) {
+  const m = MENU_ITEMS.find(x => x.id === id);
+  if (!m) return;
+  document.getElementById('special-name-am').value = m.am;
+  document.getElementById('special-price-input').value = m.price;
+}
+
+function saveHouseSpecialFromCashier() {
+  const id = document.getElementById('special-item-select').value;
+  sharedState.houseSpecial = {
+    active: document.getElementById('special-active-toggle').checked,
+    itemId: id,
+    am: document.getElementById('special-name-am').value,
+    price: Number(document.getElementById('special-price-input').value) || 230,
+    descAm: 'የሉካ ካፌ የዕለቱ ልዩ ምርጥ ምርጫ'
+  };
+  renderAllViews();
+  pushStateToFirebase();
+  showToast('የዕለቱ ስፔሻል ጸድቋል!');
+}
+
+function acknowledgeAllCashierAlerts() {
+  sharedState.alerts.forEach(a => a.seen = true);
+  renderCashierView();
+  pushStateToFirebase();
+}
+
+function submitWalkinOrder() {
+  const entries = Object.entries(walkinCart).filter(([, q]) => q > 0);
+  if (!entries.length) { showToast('እባክዎ ምርት ይምረጡ'); return; }
+  const rawTbl = document.getElementById('walkin-table-input').value.trim();
+  const tbl = rawTbl ? parseInt(rawTbl, 10) : 'Takeaway';
+  const items = entries.map(([id, q]) => {
+    const m = MENU_ITEMS.find(x => x.id === id);
+    return { uid: `pos_${id}_${Date.now()}`, id, am: m.am, en: m.en, cat: m.cat, price: m.price, qty: q, ready: false };
+  });
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  sharedState.orders.unshift({
+    id: `POS-${Math.floor(1000 + Math.random() * 9000)}`,
+    table: tbl,
+    source: 'Walk-in POS',
+    status: 'active',
+    items,
+    pendingItems: [],
+    tip: 0,
+    total,
+    createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    createdTs: Date.now()
+  });
+  walkinCart = {};
+  document.getElementById('walkin-table-input').value = '';
+  renderAllViews();
+  pushStateToFirebase();
+  showToast('Walk-in POS ትዕዛዝ ተልኳል!');
+}
+
+function openCashierTableModal(tableNum) {
+  activeModalTableNum = tableNum;
+  const ord = getActiveTableOrder(tableNum);
+  document.getElementById('modal-table-title').textContent = `ጠረጴዛ #${tableNum}`;
+  const body = document.getElementById('modal-table-body');
+  if (!ord) {
+    body.innerHTML = `<p class="text-center py-6 font-bold text-slate-600">ጠረጴዛ #${tableNum} ነጻ ነው።</p>`;
+  } else {
+    const totals = calculateOrderTotals(ord);
+    const hasPend = ord.pendingItems && ord.pendingItems.length > 0;
+    body.innerHTML = `
+      ${hasPend ? `<div class="bg-amber-50 p-3.5 rounded-2xl space-y-2">
+        <p class="text-xs font-extrabold text-amber-900">ተጨማሪ ትዕዛዝ (+${totals.pendingTotal} ETB)</p>
+        <button onclick="approveTableAddon('${ord.id}')" class="w-full bg-amber-600 text-white font-extrabold py-2 rounded-xl text-xs">✓ ተጨማሪውን አጽድቅ</button>
+      </div>` : ''}
+      <div class="bg-luka-50 p-4 rounded-2xl space-y-1.5 text-sm">
+        ${ord.items.map(i => `<div class="flex justify-between"><span>${i.qty}x ${escHtml(i.am)}</span><strong>${i.price * i.qty} ETB</strong></div>`).join('')}
+        <div class="flex justify-between font-extrabold border-t pt-2"><span>ጠቅላላ:</span><span>${totals.combinedTotal} ETB</span></div>
+      </div>
+      <button onclick="openPayModal('${ord.id}')" class="w-full brand-gradient text-luka-300 font-extrabold py-3.5 rounded-xl text-sm">ክፍያ ዝጋና ደረሰኝ አውጣ</button>
+    `;
+  }
+  toggleModal('modal-table-detail', true);
+}
+
+function approveTableAddon(id) {
+  const ord = sharedState.orders.find(o => o.id === id);
+  if (!ord) return;
+  ord.items = [...ord.items, ...(ord.pendingItems || [])];
+  ord.tip = (Number(ord.tip) || 0) + (Number(ord.pendingTip) || 0);
+  ord.pendingItems = [];
+  ord.pendingTip = 0;
+  ord.total = calculateOrderTotals(ord).confirmedTotal;
+  openCashierTableModal(ord.table);
+  renderAllViews();
+  pushStateToFirebase();
+  showToast('ተጨማሪ ትዕዛዝ ጸድቋል!');
+}
+
+let payOrderId = null;
+function openPayModal(id) {
+  const ord = sharedState.orders.find(o => o.id === id);
+  if (!ord) return;
+  payOrderId = id;
+  const tot = calculateOrderTotals(ord).combinedTotal;
+  document.getElementById('pay-total').textContent = tot;
+  document.getElementById('pay-fields').innerHTML = `
+    <label class="text-xs font-bold">ካሽ (Cash)<input id="pay-cash" type="number" value="${tot}" class="w-full rounded-xl px-2.5 py-1.5 bg-luka-50 font-bold" /></label>
+    <label class="text-xs font-bold">ቴሌብር / CBE<input id="pay-digital" type="number" value="0" class="w-full rounded-xl px-2.5 py-1.5 bg-luka-50 font-bold" /></label>
+  `;
+  toggleModal('modal-table-detail', false);
+  toggleModal('modal-pay', true);
+}
+
+function payFinalize() {
+  const ord = sharedState.orders.find(o => o.id === payOrderId);
+  if (!ord) return;
+  const waiter = document.getElementById('pay-waiter-name').value.trim() || 'ካሸር';
+  if (ord.pendingItems && ord.pendingItems.length) {
+    ord.items = [...ord.items, ...ord.pendingItems];
+    ord.pendingItems = [];
+  }
+  ord.total = calculateOrderTotals(ord).confirmedTotal;
+  ord.status = 'paid';
+  ord.paidBy = waiter;
+  ord.paidTs = Date.now();
+  if (ord.phone) {
+    const rec = sharedState.loyalty[ord.phone] || { phone: ord.phone, points: 0, spent: 0, visits: 0 };
+    rec.points += Math.floor(ord.total / LOYALTY.ETB_PER_POINT);
+    rec.spent += ord.total;
+    rec.visits += 1;
+    rec.lastOrderTs = Date.now();
+    sharedState.loyalty[ord.phone] = rec;
+  }
+  toggleModal('modal-pay', false);
+  renderAllViews();
+  pushStateToFirebase();
+  showFiscalReceiptGuide(ord.id);
+}
+
+function showFiscalReceiptGuide(id) {
+  const ord = sharedState.orders.find(o => o.id === id);
+  if (!ord) return;
+  window._lastGuideOrderId = id;
+  const itemsTot = ord.items.reduce((s, i) => s + i.price * i.qty, 0);
+  const net = (itemsTot / 1.15).toFixed(2);
+  const vat = (itemsTot - parseFloat(net)).toFixed(2);
+  document.getElementById('receipt-guide-body').innerHTML = `
+    <div class="bg-luka-50 p-3.5 rounded-2xl">
+      <p class="font-extrabold text-luka-950">${ord.table === 'Takeaway' ? 'Takeaway' : 'ጠረጴዛ #' + ord.table} ክፍያ (${ord.total} ETB) ተዘግቷል!</p>
+    </div>
+    <div class="bg-amber-50 p-3.5 rounded-2xl space-y-1.5 text-xs">
+      <div class="flex justify-between"><span>ከ15% VAT በፊት (Net Taxable):</span><strong>${net} ETB</strong></div>
+      <div class="flex justify-between"><span>15% ተ.እ.ታ (VAT 15%):</span><strong>${vat} ETB</strong></div>
+      <div class="flex justify-between font-extrabold text-sm border-t pt-1.5"><span>በፊስካል ደረሰኝ የሚቆረጥ ጠቅላላ:</span><span>${itemsTot} ETB</span></div>
+    </div>
+  `;
+  toggleModal('modal-receipt-guide', true);
+}
+
+function printConfirmedOrderPaper(id) {
+  const ord = sharedState.orders.find(o => o.id === id);
+  if (!ord) return;
+  const w = window.open('', '_blank', 'width=340,height=560');
+  if (!w) { showToast('የወረቀት ትኬት ተዘጋጅቷል'); return; }
+  w.document.write(`<html><body style="font-family:monospace;padding:12px"><h3>LUKA COFFEE · ሉካ ካፌ</h3><p>${ord.id} | ${ord.table}</p><hr>${ord.items.map(i => `<div>${i.qty}x ${i.am} - ${i.price * i.qty} ETB</div>`).join('')}<hr><strong>ጠቅላላ: ${ord.total} ETB</strong><script>window.print();<\/script></body></html>`);
+  w.document.close();
+}
+
+function renderFin() {
+  const el = document.getElementById('fin-card');
+  if (!el) return;
+  const paid = sharedState.orders.filter(o => o.status === 'paid');
+  const tot = paid.reduce((s, o) => s + Number(o.total || 0), 0);
+  const f = sharedState.finance;
+  const expTot = f.expenses.reduce((s, e) => s + Number(e.amt || 0), 0);
+  const expectedCash = Number(f.open || 0) + tot - expTot;
+  el.innerHTML = `
+    <h3 class="text-base font-extrabold text-luka-950 mb-3">የዕለት ካሽ መዝጊያ እና ፋይናንስ</h3>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs mb-3">
+      <div class="bg-luka-50 p-2.5 rounded-xl"><p>መጀመሪያ ካሽ</p><strong class="text-base">${f.open} ETB</strong></div>
+      <div class="bg-luka-50 p-2.5 rounded-xl"><p>የዛሬ ሽያጭ</p><strong class="text-base">${tot} ETB</strong></div>
+      <div class="bg-luka-50 p-2.5 rounded-xl"><p>የዛሬ ወጪ</p><strong class="text-base">${expTot} ETB</strong></div>
+      <div class="bg-amber-50 p-2.5 rounded-xl"><p>መኖር ያለበት ካሽ</p><strong class="text-base text-emerald-800">${expectedCash} ETB</strong></div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <input id="fin-counted" type="number" placeholder="የተቆጠረ ካሽ (ETB)..." class="rounded-xl px-3 py-2 bg-luka-50 border border-slate-200 font-bold" />
+      <button onclick="const c=Number(document.getElementById('fin-counted').value);sharedState.finance.close={counted:c,diff:c-${expectedCash}};renderFin();pushStateToFirebase();showToast('የዕለቱ ካሽ ተዘግቷል')" class="brand-gradient text-luka-300 font-extrabold px-4 py-2 rounded-xl">ቀን ዝጋ (Close Day)</button>
+      ${f.close ? `<span class="font-extrabold text-emerald-800">✓ የተቆጠረ: ${f.close.counted} ETB (ልዩነት: ${f.close.diff} ETB)</span>` : ''}
+    </div>
+  `;
+}
+
+function renderLapsed() {
+  const el = document.getElementById('lapsed-list');
+  if (!el) return;
+  const cut = Date.now() - 14 * 86400000;
+  const list = Object.values(sharedState.loyalty).filter(v => v.lastOrderTs < cut);
+  el.innerHTML = list.map(v => {
+    const body = encodeURIComponent(`ሉካ ካፌ (Luka Coffee) ናፍቆዎታል! ${v.points} ነጥብዎ ይጠብቅዎታል። እንኳን በደህና ይምጡ`);
+    return `<div class="flex justify-between items-center bg-luka-50 px-3 py-2 rounded-xl text-xs font-bold"><span>${v.phone} (${v.points} ነጥብ)</span><a href="sms:${v.phone}?body=${body}" class="brand-gradient-gold px-2.5 py-1 rounded-lg">SMS ላክ</a></div>`;
+  }).join('');
+}
+
+function copyLapsed() {
+  const nums = Object.values(sharedState.loyalty).map(v => v.phone).join(', ');
+  copyTextValue(nums, 'የደንበኞች ስልክ ቁጥሮች');
+}
+
+function downloadWordReport(period) {
+  toggleModal('modal-report-options', false);
+  const paid = sharedState.orders.filter(o => o.status === 'paid');
+  const tot = paid.reduce((s, o) => s + Number(o.total || 0), 0);
+  const html = `<html><body><h1>LUKA COFFEE - Sales Report (${period})</h1><p>Total Revenue: ${tot} ETB | Orders: ${paid.length}</p></body></html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+  a.download = `Luka_Coffee_Report_${period}.doc`;
+  a.click();
+  showToast('የሉካ ካፌ ሪፖርት በ Word ወርዷል!');
+}
+
+// ==================== 10. WAITER POS, LIVE PROFIT SIMULATOR & STORE/BARISTA STOCK ====================
+function renderWaiter() {
+  const chips = document.getElementById('w-waiter-chips');
+  if (chips) {
+    chips.innerHTML = sharedState.waiters.map(w => `<span class="px-3 py-1 rounded-xl bg-luka-50 border border-slate-200 text-xs font-extrabold">${escHtml(w)}</span>`).join('');
+  }
+  const listEl = document.getElementById('w-list');
+  if (listEl) {
+    const q = wQuery.trim().toLowerCase();
+    listEl.innerHTML = getEffectiveMenuItems(false)
+      .filter(m => !q || (m.am + ' ' + m.en).toLowerCase().includes(q))
+      .map(m => `
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/70 flex justify-between items-center">
+          <div><p class="font-extrabold text-sm">${escHtml(m.am)}</p><p class="text-xs text-slate-600">${m.price} ETB</p></div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="wCart['${m.id}']=Math.max(0,(wCart['${m.id}']||0)-1);renderWaiter()" class="w-8 h-8 rounded-lg bg-luka-50 font-bold">−</button>
+            <span class="font-extrabold text-xs w-5 text-center">${wCart[m.id] || 0}</span>
+            <button onclick="wCart['${m.id}']=(wCart['${m.id}']||0)+1;renderWaiter()" class="w-8 h-8 rounded-lg bg-luka-950 text-luka-300 font-bold">+</button>
+          </div>
+        </div>`).join('');
+  }
+  const wCartEl = document.getElementById('w-cart');
+  if (wCartEl) {
+    const entries = Object.entries(wCart).filter(([, q]) => q > 0);
+    wCartEl.innerHTML = entries.length === 0
+      ? '<p class="text-slate-500">ዕቃ ይምረጡ</p>'
+      : entries.map(([id, q]) => {
+          const m = MENU_ITEMS.find(x => x.id === id);
+          return `<p>${q}x <strong>${escHtml(m.am)}</strong> — ${m.price * q} ETB</p>`;
+        }).join('');
+  }
+  const wReady = document.getElementById('w-ready');
+  if (wReady) {
+    const rdy = [];
+    sharedState.orders.forEach(o => { if (o.status !== 'paid') o.items.forEach(i => { if (i.ready && !i.served) rdy.push({ o, i }); }); });
+    wReady.innerHTML = rdy.length === 0
+      ? '<p class="text-slate-500">ለማድረስ ዝግጁ የሆነ የለም</p>'
+      : rdy.map(({ o, i }) => `<div class="bg-luka-50 p-2.5 rounded-xl flex justify-between items-center"><span><strong>ጠረጴዛ #${o.table}</strong>: ${i.qty}x ${escHtml(i.am)}</span><button onclick="i.served=true;renderWaiter();pushStateToFirebase()" class="bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold">ደርሷል</button></div>`).join('');
+  }
+}
+
+function quickAddWaiterFromPos() {
+  const inp = document.getElementById('w-new-waiter');
+  const val = inp?.value.trim();
+  if (!val) return;
+  sharedState.waiters.push(val);
+  inp.value = '';
+  renderWaiter();
+  pushStateToFirebase();
+  showToast(`${val} ተጨምሯል`);
+}
+
+function wSend() {
+  const entries = Object.entries(wCart).filter(([, q]) => q > 0);
+  if (!entries.length) { showToast('እባክዎ ምርት ይምረጡ'); return; }
+  const raw = document.getElementById('w-table').value.trim();
+  const tbl = raw ? parseInt(raw, 10) : 'Takeaway';
+  const items = entries.map(([id, q]) => {
+    const m = MENU_ITEMS.find(x => x.id === id);
+    return { uid: `w_${id}_${Date.now()}`, id, am: m.am, en: m.en, cat: m.cat, price: m.price, qty: q, ready: false };
+  });
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  sharedState.orders.unshift({
+    id: `WTR-${Math.floor(1000 + Math.random() * 9000)}`,
+    table: tbl,
+    source: 'Waiter POS',
+    status: 'active',
+    items,
+    pendingItems: [],
+    tip: 0,
+    total,
+    createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    createdTs: Date.now()
+  });
+  wCart = {};
+  renderAllViews();
+  pushStateToFirebase();
+  showToast('የአስተናጋጅ ትዕዛዝ ተልኳል!');
+}
+
+function renderLive() {
+  const el = document.getElementById('live-body');
+  if (!el) return;
+  const paid = sharedState.orders.filter(o => o.status === 'paid');
+  const sales = paid.reduce((s, o) => s + Number(o.total || 0), 0);
+  const openCnt = sharedState.orders.filter(o => o.status !== 'paid').length;
+  el.innerHTML = `
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white p-4 rounded-2xl shadow-sm"><p class="text-xs font-bold text-slate-500">የዛሬ የተጣራ ሽያጭ</p><p class="text-2xl font-black text-luka-950">${sales} ETB</p></div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm"><p class="text-xs font-bold text-slate-500">ክፍት ትዕዛዞች</p><p class="text-2xl font-black text-luka-600">${openCnt}</p></div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm"><p class="text-xs font-bold text-slate-500">የተመዘገቡ ደንበኞች</p><p class="text-2xl font-black text-emerald-700">${Object.keys(sharedState.loyalty).length}</p></div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm"><p class="text-xs font-bold text-slate-500">የሉካ ካፌ ሜኑዎች</p><p class="text-2xl font-black text-luka-950">${MENU_ITEMS.length} ዓይነት</p></div>
+    </div>
+  `;
+  renderProfitSimulator();
+}
+
+function renderProfitSimulator() {
+  const out = document.getElementById('lk-sim-output');
+  const recGrid = document.getElementById('lk-rec-grid');
+  if (!out || !recGrid) return;
+  const g = Number(document.getElementById('lk-sim-growth')?.value || 15);
+  const inf = Number(document.getElementById('lk-sim-infl')?.value || 5);
+  const wc = Number(document.getElementById('lk-sim-waste')?.value || 30);
+
+  document.getElementById('lk-sim-growth-val').textContent = (g >= 0 ? '+' : '') + g + '%';
+  document.getElementById('lk-sim-infl-val').textContent = '+' + inf + '%';
+  document.getElementById('lk-sim-waste-val').textContent = wc + '%';
+
+  const baseSales = 6200;
+  const baseCost = 2150;
+  const baseWaste = 340;
+
+  const rev30 = Math.round(baseSales * 30 * (1 + g / 100));
+  const cost30 = Math.round(baseCost * 30 * (1 + g / 100) * (1 + inf / 100));
+  const waste30 = Math.round(baseWaste * 30 * (1 - wc / 100));
+  const profit30 = rev30 - cost30 - waste30;
+
+  out.innerHTML = `
+    <div class="flex justify-between items-center">
+      <span class="text-xs font-bold text-luka-300">የ30 ቀን የተተነበየ የተጣራ ትርፍ</span>
+      <span class="text-xs font-extrabold bg-white/10 px-2.5 py-1 rounded-lg">የ90 ቀን: ${(profit30 * 3).toLocaleString()} ETB</span>
+    </div>
+    <p class="text-3xl font-black text-luka-300">${profit30.toLocaleString()} ETB</p>
+    <p class="text-xs text-slate-300">ገቢ: ${rev30.toLocaleString()} ETB • ወጪ: ${cost30.toLocaleString()} ETB • የዳነ ብክነት: +${Math.round(baseWaste * 30 * (wc / 100)).toLocaleString()} ETB</p>
+  `;
+
+  recGrid.innerHTML = [
+    { t: 'የኢትዮጵያ ቡና እና ቁርስ ጥምረት (Combo)', d: 'ጨጨብሳ ወይም ክሮይሳንት ከቡና/ማኪያቶ ጋር በጥምረት ሲቀርብ አማካይ የጠረጴዛ ሂሳብ በ19% ያድጋል።', gain: '+18,500 ETB/ወር', loss: '−6,400 ETB/ወር' },
+    { t: 'ኮልድ ብሩ (Night Brew) ወቅታዊ ፕሮሞሽን', d: 'ከሰዓት በኋላ Night Brew እና Cold Cream ለሚያዝዙ የ2ኛ ብርጭቆ 15% ቅናሽ መስጠት ሽያጩን በእጥፍ ያሳድጋል።', gain: '+14,200 ETB/ወር', loss: '−5,100 ETB/ወር' },
+    { t: 'የወተት እና ፍራፍሬ FIFO ክምችት ቁጥጥር', d: 'በመጋዘን (Store) እና በባሪስታ መካከል የዕለት ፍጆታ መጠንን በመለካት የወተት እና አቮካዶ ብክነትን በ35% መቀነስ ይቻላል።', gain: '+9,800 ETB/ወር', loss: '−11,200 ETB/ወር' }
+  ].map(r => `
+    <div class="bg-luka-50 rounded-2xl p-4 flex flex-col justify-between gap-2">
+      <div><p class="font-extrabold text-sm text-luka-950">${r.t}</p><p class="text-xs text-slate-600 mt-1">${r.d}</p></div>
+      <div class="flex justify-between text-[11px] font-extrabold pt-2 border-t"><span class="text-emerald-700">${r.gain}</span><span class="text-red-700">${r.loss}</span></div>
+    </div>
+  `).join('');
+}
+
+function transferStockToBar(ingId, qty) {
+  const it = sharedState.inventory[ingId];
+  if (!it || it.store < qty) { showToast('መጋዘን ውስጥ በቂ የለም'); return; }
+  it.store = Number((it.store - qty).toFixed(2));
+  if (ingId === 'ing7' || ingId === 'ing8') it.kitchen = Number((it.kitchen + qty).toFixed(2));
+  else it.bar = Number((it.bar + qty).toFixed(2));
+  renderStock();
+  pushStateToFirebase();
+  showToast(`${qty} ${it.unit} ${it.name} ወደ ባሪስታ/ኪችን ተዛውሯል`);
+}
+
+function renderStock() {
+  const el = document.getElementById('stock-body');
+  if (!el) return;
+  const invRows = Object.entries(sharedState.inventory).map(([id, v]) => `
+    <div class="bg-luka-50 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div>
+        <p class="font-extrabold text-sm text-luka-950">${escHtml(v.name)}</p>
+        <p class="text-slate-600">መጋዘን: <strong>${v.store} ${v.unit}</strong> • ባሪስታ: <strong>${v.bar} ${v.unit}</strong> • ኪችን: <strong>${v.kitchen} ${v.unit}</strong></p>
+      </div>
+      <div class="flex gap-1.5">
+        <button onclick="sharedState.inventory['${id}'].store+=5;renderStock();pushStateToFirebase();showToast('+5 ${v.unit} ወደ መጋዘን ገብቷል')" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-bold">+5 ግዢ</button>
+        <button onclick="transferStockToBar('${id}', 1)" class="brand-gradient text-luka-300 px-3 py-1.5 rounded-lg font-bold">1 ${v.unit} አውጣ</button>
+      </div>
+    </div>
+  `).join('');
+
+  const bomRows = MENU_ITEMS.slice(0, 12).map(m => {
+    const r = sharedState.recipes[m.id] || {};
+    const cost = Object.entries(r).reduce((s, [ingId, q]) => s + q * (sharedState.inventory[ingId]?.cost || 0), 0);
+    const profit = m.price - cost;
+    const margin = m.price > 0 ? Math.round((profit / m.price) * 100) : 0;
+    return `
+      <tr>
+        <td class="p-2.5 font-extrabold">${escHtml(m.am)}</td>
+        <td class="p-2.5 font-bold">${m.price} ETB</td>
+        <td class="p-2.5">${cost.toFixed(1)} ETB</td>
+        <td class="p-2.5 font-extrabold text-emerald-700">+${profit.toFixed(1)} ETB</td>
+        <td class="p-2.5 font-bold">${margin}%</td>
+      </tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="bg-white rounded-3xl p-5 shadow-sm space-y-3">
+      <h3 class="text-base font-extrabold text-luka-950">የመጋዘን → ባሪስታ / ኪችን ክምችት መቆጣጠሪያ</h3>
+      ${invRows}
+    </div>
+    <div class="bg-white rounded-3xl p-5 shadow-sm space-y-3">
+      <h3 class="text-base font-extrabold text-luka-950">የሉካ ካፌ መጠጦችና ምግቦች ወጪ እና የተጣራ ትርፍ (BOM Cost &amp; Margin)</h3>
+      <div class="overflow-x-auto rounded-2xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-luka-950 text-luka-300"><tr><th class="p-2.5">ምርት</th><th class="p-2.5">መሸጫ ዋጋ</th><th class="p-2.5">የጥሬ ዕቃ ወጪ</th><th class="p-2.5">የተጣራ ትርፍ</th><th class="p-2.5">ትርፍ %</th></tr></thead>
+          <tbody class="divide-y divide-slate-200 bg-luka-50/50">${bomRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function rateService(stars) {
+  document.querySelectorAll('.star').forEach((s, idx) => {
+    s.classList.toggle('text-amber-500', idx < stars);
+    s.classList.toggle('text-amber-300', idx >= stars);
+  });
+  document.getElementById('rating-feedback-msg')?.classList.remove('hidden');
+  document.getElementById('rating-comment-box')?.classList.remove('hidden');
+  sharedState.ratings.unshift({ id: `rt_${Date.now()}`, stars, table: customerTable, comment: '' });
+  pushStateToFirebase();
+  showToast(`${stars} ኮከብ ሬቲንግ ተመዝግቧል!`);
+}
+
+function addRatingChip(txt) {
+  const el = document.getElementById('rating-comment');
+  if (el) el.value = el.value ? `${el.value}፣ ${txt}` : txt;
+}
+
+function submitRatingComment() {
+  const txt = document.getElementById('rating-comment')?.value.trim();
+  if (!txt) return;
+  if (sharedState.ratings[0]) sharedState.ratings[0].comment = txt;
+  document.getElementById('rating-comment-box')?.classList.add('hidden');
+  pushStateToFirebase();
+  showToast('አስተያየትዎ ተልኳል፣ እናመሰግናለን!');
+}
+
+function renderAllViews() {
+  const wWidget = document.getElementById('waiter-widget');
+  if (wWidget) wWidget.classList.toggle('hidden', currentTab !== 'customer');
+
+  if (currentTab === 'customer') renderCustomerView();
+  else if (currentTab === 'kitchen') renderStationKDS('kitchen');
+  else if (currentTab === 'barista') renderStationKDS('barista');
+  else if (currentTab === 'cashier') renderCashierView();
+  else if (currentTab === 'waiter') renderWaiter();
+  else if (currentTab === 'live') renderLive();
+  else if (currentTab === 'stock') renderStock();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initHeroSlider();
+  refreshDrawHint();
+  switchTab('customer');
+  initFirebaseLiveSync();
+  const hero = document.getElementById('lkHeroStage');
+  if (hero) hero.scrollIntoView({ behavior: 'instant', block: 'start' });
+});
+</script>
+</body>
+</html>
