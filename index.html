@@ -1786,17 +1786,18 @@ function renderDeliveryBanner() {
         <p class="text-[11px] text-luka-300 mt-1 font-bold">🍽️ ከታች ይምረጡ → 🛒 ቅርጫት → 💳 ይክፈሉ → 📸 ደረሰኝ ያያይዙ · ዲሊቨሪ ${DELIVERY_FEE} ETB</p></div>
       <div class="flex gap-2"><button onclick="openDeliveryStart()" class="h-10 px-3 rounded-xl bg-white/10 text-xs font-extrabold">✏️ ቀይር</button>${deliveryApp ? '' : '<button onclick="exitDeliveryMode()" class="h-10 px-3 rounded-xl bg-white/10 text-xs font-extrabold">✖️ ተው</button>'}</div></div>` : '';
   const tr = document.getElementById('delivery-tracker'); if (!tr) return;
-  const mine = myDeliveries().map(id => sharedState.orders.find(o => o.id === id)).filter(o => o && !o.customerConfirmed && (isOpen(o) || Date.now() - (o.paidTs || o.cancelledTs || o.createdTs) < 6 * 3600000));
+  const mine = myDeliveries().map(id => sharedState.orders.find(o => o.id === id)).filter(o => o && !o.customerConfirmed && ((isOpen(o) && Date.now() - o.createdTs < 12 * 3600000) || (!isOpen(o) && Date.now() - (o.paidTs || o.cancelledTs || o.createdTs) < 6 * 3600000)));
   const steps = ['💳 ክፍያ ማረጋገጫ', '👨‍🍳 በዝግጅት', '✅ ዝግጁ', '🛵 በመንገድ', '🏠 ደርሷል'];
   tr.innerHTML = mine.map(o => {
     const st = deliveryStage(o);
-    if (st < 0) return `<div class="bg-red-50 ring-2 ring-red-200 rounded-2xl p-4 mb-4 text-sm font-bold text-red-800 flex justify-between items-start gap-2"><span>❌ ${o.id} — ክፍያው አልተረጋገጠም፣ ትዕዛዙ ተሰርዟል። እባክዎ ይደውሉልን 📞 <a class="underline" href="tel:0911438596">0911438596</a></span><button onclick="closeDeliveryCard('${o.id}')" class="w-8 h-8 rounded-full bg-white font-bold shrink-0">✕</button></div>`;
+    if (st < 0) return `<div class="bg-red-50 ring-2 ring-red-200 rounded-2xl p-4 mb-4 text-sm font-bold text-red-800 flex justify-between items-start gap-2"><span>❌ ${o.id} — ${o.cancelReason === 'customer' ? '↩️ ትዕዛዝዎን ሰርዘዋል' : (o.cancelReason === 'cashier' || o.cancelReason === 'stale') ? 'ትዕዛዙ በካፌው ተዘግቷል' : 'ክፍያው አልተረጋገጠም፣ ትዕዛዙ ተሰርዟል'}። እባክዎ ካስፈለገ ይደውሉልን 📞 <a class="underline" href="tel:0911438596">0911438596</a></span><button onclick="closeDeliveryCard('${o.id}')" class="w-8 h-8 rounded-full bg-white font-bold shrink-0">✕</button></div>`;
     const msg = ['⏳ ካሸሩ ደረሰኝዎን እያረጋገጠ ነው — እንደተረጋገጠ ዝግጅት ይጀመራል።', '👨‍🍳 ክፍያዎ ተረጋግጧል — ትዕዛዝዎ እየተዘጋጀ ነው።', '✅ ትዕዛዝዎ ዝግጁ ነው — ሞተረኛ እየተመደበ ነው።', '🛵 ሞተረኛው ወደ እርስዎ እየመጣ ነው።', '🏠 ትዕዛዝዎ ደርሷል — እባክዎ ያረጋግጡ።'][st];
     return `<div class="bg-white rounded-2xl p-4 mb-4 shadow-sm border border-slate-200/70">
-      <div class="flex justify-between items-center gap-2"><p class="font-extrabold text-sm text-luka-950">🛵 ${o.id} · ${calculateOrderTotals(o).combinedTotal} ETB</p>${timerHtml(o.createdTs, 0)}</div>
+      <div class="flex justify-between items-center gap-2"><p class="font-extrabold text-sm text-luka-950">🛵 ${o.id} · ${calculateOrderTotals(o).combinedTotal} ETB</p><span class="flex items-center gap-2">${timerHtml(o.createdTs, 0)}<button onclick="closeDeliveryCard('${o.id}')" title="ደብቅ" class="w-7 h-7 rounded-full bg-luka-50 border border-slate-200 text-xs font-bold">✕</button></span></div>
       <p class="text-xs text-slate-600 mt-1">${o.items.map(i => `${i.qty}x ${escHtml(i.am)}`).join(' · ')}</p>
       <div class="grid grid-cols-5 gap-1 mt-3">${steps.map((l, k) => `<div class="text-center"><div class="h-1.5 rounded-full ${k <= st ? (k === st && st < 4 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-600') : 'bg-slate-200'}"></div><p class="text-[9px] sm:text-[10px] font-extrabold mt-1 leading-tight ${k <= st ? 'text-luka-950' : 'text-slate-400'}">${l}</p></div>`).join('')}</div>
       <p class="text-[12px] font-bold ${st === 0 ? 'text-amber-700' : 'text-slate-700'} mt-2">${msg}</p>
+      ${st === 0 ? `<button onclick="customerCancelDelivery('${o.id}')" class="mt-2 text-xs font-extrabold text-red-600 underline">↩️ ትዕዛዜን ሰርዝ</button>` : ''}
       ${st >= 3 ? riderCard(o) : ''}
       ${st >= 3 ? `<button onclick="customerConfirmDelivery('${o.id}')" class="mt-3 w-full h-12 rounded-xl bg-emerald-700 text-white font-extrabold text-sm">✅ ትዕዛዜ ደርሶኛል — አረጋግጣለሁ</button>` : ''}</div>`;
   }).join('');
@@ -1873,7 +1874,7 @@ function verifyDelivery(id, ok) {
     const to = [o.items.some(i => i.cat === 'food') ? '🍳 ኪችን' : '', o.items.some(i => i.cat === 'drink') ? '☕ ባሪስታ' : ''].filter(Boolean).join(' + ');
     pushAlert('customer', `✅ ${o.id} ክፍያ ተረጋግጧል → ${to}`);
   } else {
-    o.verify = 'rejected'; o.status = 'cancelled'; o.cancelledAt = nowTime(); o.cancelledTs = Date.now();
+    o.verify = 'rejected'; o.status = 'cancelled'; o.cancelReason = 'payment'; o.cancelledAt = nowTime(); o.cancelledTs = Date.now();
     pushAlert('customer', `❌ ${o.id} ክፍያ አልተረጋገጠም — ተሰርዟል`);
   }
   pushStateToFirebase(); renderAllViews();
@@ -1902,6 +1903,27 @@ function markDelivered(id) {
   pushAlert('customer', `🏠 ${o.id} ደርሷል — ${o.rider ? o.rider.name : ''}`);
   pushStateToFirebase(); renderAllViews(); showToast('🏠 ደርሷል ተብሎ ተዘግቷል');
 }
+let cancelPending = '', custCancelPending = '';
+const STALE_MS = 12 * 3600000;
+function staleOrders() { return sharedState.orders.filter(o => isOpen(o) && Date.now() - o.createdTs > STALE_MS); }
+function staleBannerHtml() { const n = staleOrders().length; return n ? `<button onclick="cleanupStale()" class="w-full mt-2 text-left bg-slate-800 text-white rounded-2xl px-4 py-3 font-extrabold shadow flex justify-between items-center"><span>🧹 ${n} የቆዩ ክፍት ትዕዛዞች (ከ12 ሰዓት በላይ)</span><span>አጽዳ →</span></button>` : ''; }
+function cleanupStale() {
+  const l = staleOrders(); l.forEach(o => { o.status = 'cancelled'; o.cancelReason = 'stale'; o.cancelledAt = nowTime(); o.cancelledTs = Date.now(); });
+  pushStateToFirebase(); renderAllViews(); showToast(`🧹 ${l.length} የቆዩ ትዕዛዞች ተዘግተዋል`);
+}
+function cancelDelivery(id) {
+  const o = sharedState.orders.find(x => x.id === id); if (!o) return;
+  if (cancelPending !== id) { cancelPending = id; renderCashierView(); setTimeout(() => { if (cancelPending === id) { cancelPending = ''; renderCashierView(); } }, 5000); return; }
+  cancelPending = ''; o.status = 'cancelled'; o.cancelReason = 'cashier'; o.cancelledAt = nowTime(); o.cancelledTs = Date.now();
+  pushAlert('customer', `🗑️ ${o.id} በካሸር ተሰርዟል`); pushStateToFirebase(); renderAllViews(); showToast('🗑️ ትዕዛዙ ተሰርዟል');
+}
+function customerCancelDelivery(id) {
+  const o = sharedState.orders.find(x => x.id === id); if (!o || o.verify !== 'pending') return;
+  if (custCancelPending !== id) { custCancelPending = id; showToast('↩️ ለመሰረዝ እንደገና ይንኩ'); setTimeout(() => { custCancelPending = ''; }, 5000); return; }
+  custCancelPending = ''; o.verify = 'rejected'; o.status = 'cancelled'; o.cancelReason = 'customer'; o.cancelledAt = nowTime(); o.cancelledTs = Date.now();
+  pushAlert('customer', `↩️ ${o.id} በደንበኛው ተሰርዟል (ክፍያ ከተከፈለ መመለስ ያስፈልጋል — ${(o.customer || {}).phone || ''})`);
+  pushStateToFirebase(); renderAllViews(); showToast('↩️ ትዕዛዝዎ ተሰርዟል');
+}
 function showShot(id) { const o = sharedState.orders.find(x => x.id === id); if (!o || !o.shot) return; document.getElementById('shot-img').src = o.shot; toggleModal('modal-shot', true); }
 function renderDeliveryAdmin() {
   const el = document.getElementById('cashier-delivery-panel'); if (!el) return;
@@ -1912,6 +1934,7 @@ function renderDeliveryAdmin() {
   const pend = ds.filter(o => o.verify === 'pending'), act = ds.filter(o => o.verify !== 'pending');
   const vb = document.getElementById('verify-banner');
   if (vb) vb.innerHTML = pend.length ? `<button onclick="setCashierSubTab('delivery')" class="w-full text-left bg-amber-400 text-luka-950 rounded-2xl px-4 py-3 font-extrabold shadow-lg flex justify-between items-center"><span>🛵💳 ${pend.length} የዲሊቨሪ ክፍያ ማረጋገጫ ይጠብቃሉ</span><span>አረጋግጥ →</span></button>` : '';
+  if (vb) vb.innerHTML += staleBannerHtml();
   const who = o => { const c = o.customer || {}; return `👤 ${escHtml(c.name || '')} · 📞 <a href="tel:${escHtml(c.phone || '')}" class="underline">${escHtml(c.phone || '')}</a><br>📍 ${escHtml(c.address || '')} · <a href="${mapLink(c)}" target="_blank" rel="noopener" class="underline font-extrabold">🗺️ ካርታ</a> · <a href="${dirLink(c)}" target="_blank" rel="noopener" class="underline font-extrabold">🧭 መንገድ</a>`; };
   el.innerHTML = (pend.length ? `<h4 class="text-sm font-extrabold text-amber-900">💳 ክፍያ ማረጋገጫ የሚጠብቁ (${pend.length})</h4>` + pend.map(o => `
     <div class="bg-amber-50 ring-2 ring-amber-300 rounded-2xl p-3.5 space-y-2.5">
@@ -1928,7 +1951,7 @@ function renderDeliveryAdmin() {
       const pick = dispatchPick[o.id] || (riders[0] || {}).id;
       const action = st === 2 ? (riders.length ? `<div class="flex gap-2 mt-2"><select onchange="dispatchPick['${o.id}']=this.value" class="flex-1 h-12 rounded-xl px-2 bg-white border border-slate-200 font-bold text-sm">${riders.map(r => `<option value="${r.id}" ${r.id === pick ? 'selected' : ''}>🏍️ ${escHtml(r.name)} · ${escHtml(r.plate)}</option>`).join('')}</select><button onclick="dispatchDelivery('${o.id}')" class="h-12 px-4 rounded-xl brand-gradient text-luka-300 font-extrabold text-sm">🛵 ላክ</button></div>` : '<p class="mt-2 text-xs font-extrabold text-red-600">⚠️ መጀመሪያ ከላይ ሞተረኛ ይመዝግቡ</p>')
         : st === 3 ? `<div class="mt-2 bg-sky-50 rounded-xl p-2.5 text-xs font-bold flex flex-wrap items-center justify-between gap-2"><span>🏍️ ${escHtml(o.rider.name)} · <b>${escHtml(o.rider.plate)}</b> · 📞 <a href="tel:${escHtml(o.rider.phone)}" class="underline">${escHtml(o.rider.phone)}</a> · ወጣ ${o.dispatchedAt || ''}</span><button onclick="markDelivered('${o.id}')" class="h-11 px-3 rounded-xl bg-emerald-700 text-white font-extrabold">🏠 ደርሷል</button></div>` : '';
-      return `<div class="bg-luka-50 rounded-2xl p-3 text-xs"><div class="flex flex-wrap justify-between items-start gap-2"><div><p class="font-extrabold text-sm">${o.id} · ${label}</p><p class="mt-0.5">${who(o)}</p><p class="text-slate-500 mt-0.5">✅ ክፍያ ተረጋግጧል ${o.verifiedAt || ''} · ${calculateOrderTotals(o).combinedTotal} ETB</p></div></div>${action}</div>`;
+      return `<div class="bg-luka-50 rounded-2xl p-3 text-xs"><div class="flex flex-wrap justify-between items-start gap-2"><div><p class="font-extrabold text-sm">${o.id} · ${label}</p><p class="mt-0.5">${who(o)}</p><p class="text-slate-500 mt-0.5">✅ ክፍያ ተረጋግጧል ${o.verifiedAt || ''} · ${calculateOrderTotals(o).combinedTotal} ETB</p></div></div>${action}<div class="mt-2 text-right"><button onclick="cancelDelivery('${o.id}')" class="text-[11px] font-extrabold px-3 py-1.5 rounded-lg ${cancelPending === o.id ? 'bg-red-600 text-white' : 'text-red-600 border border-red-200 bg-white'}">${cancelPending === o.id ? '⚠️ እርግጠኛ? ሰርዝ' : '🗑️ ትዕዛዙን ሰርዝ'}</button></div></div>`;
     }).join('') : '<p class="text-xs text-slate-500">ንቁ ዲሊቨሪ የለም</p>');
 }
 function deliveryBoxHtml() {
