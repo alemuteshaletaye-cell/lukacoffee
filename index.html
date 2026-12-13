@@ -76,6 +76,12 @@
     .lk-dash{width:32px;height:4px;border-radius:999px;border:0;padding:0;cursor:pointer;background:rgba(148,163,184,.42);transition:width .3s ease,background-color .3s ease}
     .lk-dash.is-active{width:54px;background:#cf9e61}
     .lk-art.video-on .lk-motion{display:none}
+    .lk-art.cover img{object-fit:cover;object-position:50% 42%;top:0}
+    .lk-slide.is-active .lk-art.ken img{animation:lkKen 16s ease-in-out infinite alternate}
+    @keyframes lkKen{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.13) translate(-1.6%,-1.2%)}}
+    .lk-art.fx-shine::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.2) 50%,transparent 62%);transform:translateX(-130%);animation:lkShine 6s ease-in-out infinite}
+    @keyframes lkShine{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+    @media (prefers-reduced-motion:reduce){.lk-art.ken img{animation:none!important}.lk-art.fx-shine::before{animation:none!important}}
     body.solo #main-nav{display:none}
     .tab-emo{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:10px;background:rgba(255,255,255,.09);font-size:16px;line-height:1}
     .nav-tab.bg-luka-300 .tab-emo{background:rgba(6,9,17,.12)}
@@ -178,6 +184,7 @@
   <section id="view-customer" class="view-section">
     <div id="lkHeroStage" class="lk-hero" aria-label="Luka Coffee Featured Drinks">
       <div id="lkSlidesHost"></div>
+      <canvas id="lkFx" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;display:none"></canvas>
       <div id="lkDashesHost" class="lk-dashes" role="tablist"></div>
     </div>
 
@@ -409,6 +416,7 @@
       <button id="cashier-tab-pos" onclick="setCashierSubTab('pos')" class="dk-cashier-tab">🧾 Walk-in POS</button>
       <button id="cashier-tab-delivery" onclick="setCashierSubTab('delivery')" class="dk-cashier-tab">🛵 ዲሊቨሪ እና ክፍያ</button>
       <button id="cashier-tab-menu" onclick="setCashierSubTab('menu')" class="dk-cashier-tab">🍽️ ሜኑ እና ስፔሻል</button>
+      <button id="cashier-tab-cover" onclick="setCashierSubTab('cover')" class="dk-cashier-tab">🖼️ ኮቨር ፔጅ</button>
       <button id="cashier-tab-reports" onclick="setCashierSubTab('reports')" class="dk-cashier-tab">💰 ፋይናንስ፣ ካሽ መዝጊያ እና ደንበኞች</button>
     </div>
 
@@ -543,6 +551,33 @@
         </div>
         <p class="text-[11px] text-slate-500 mb-3">ያለቀውን “ደብቅ”፣ የገባውን “መልስ” ይበሉ። 📷 በመንካት የምርቱን ፎቶ ከስልክዎ/ኮምፒውተርዎ ይቀይሩ።</p>
         <div id="cashier-stock-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+      </div>
+    </div>
+
+    <div id="cashier-pane-cover" class="cashier-pane hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-base font-extrabold text-luka-950">🖼️ ኮቨር ፔጅ</h3><p class="text-xs text-slate-500 max-w-xl">ደንበኛው ሜኑውን ሲከፍት የሚያየው ትልቁ ስላይድ። <b>ለሚፈልጓቸው ምርቶች ብቻ</b> ስላይድ ይጨምሩ፤ እውነተኛ ፎቶ ሲያያይዙ ፎቶው በራሱ ሲኒማ እንቅስቃሴ (ቀስ ያለ ማጉላት፣ እንፋሎት፣ ብርሃን) ያገኛል።</p></div><button onclick="heroEdit('')" class="h-12 px-4 rounded-xl brand-gradient text-luka-300 font-extrabold text-sm">➕ አዲስ ስላይድ</button></div>
+        <div id="hero-list" class="space-y-2"></div>
+      </div>
+      <div id="hero-editor-card" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <h3 id="hc-title" class="text-base font-extrabold text-luka-950">➕ አዲስ ስላይድ</h3>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div class="col-span-2"><label class="block text-xs font-extrabold text-slate-600 mb-1">ምርት * <span class="font-bold text-slate-400">(የ “አሁን ይዘዙ” በተን ይህን ይጨምራል)</span></label><select id="hc-menu" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base"></select></div>
+          <div class="col-span-2"><label class="flex items-center justify-center gap-2 h-14 rounded-xl border-2 border-dashed border-luka-300 bg-luka-50 font-extrabold cursor-pointer">📷 ፖስተር / ፎቶ ይምረጡ (ቪዲዮ ካለዎት — አማራጭ)<input type="file" accept="image/*" class="hidden" onchange="heroPhoto(this)" /></label><p class="text-[11px] text-slate-500 mt-1">💡 ቪዲዮ ካለዎት ፎቶ አያስፈልግም (ፖስተር ከፈለጉ የቪዲዮውን የመጀመሪያ ፍሬም ያያይዙ)። ቪዲዮ ከሌለ ፎቶ ይጠቀሙ — በራሱ እንቅስቃሴ ያገኛል።</p></div>
+          <div class="col-span-2" id="hc-preview"></div>
+          <div class="col-span-2"><label class="block text-xs font-extrabold text-slate-600 mb-1">🎬 እንቅስቃሴ</label><select id="hc-fx" onchange="heroPreview()" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base"><option value="smoke">🌫️ እንፋሎት (ትኩስ ቡና/ሻይ) + ዝግታ ማጉላት</option><option value="bokeh">✨ ወርቃማ የብርሃን ነጠብጣቦች + ዝግታ ማጉላት</option><option value="shine">💫 የብርሃን ብልጭታ + ዝግታ ማጉላት</option><option value="ken">🎞️ ዝግታ ማጉላት ብቻ</option><option value="none">— ምንም እንቅስቃሴ የለም</option></select></div>
+          <div><label class="block text-xs font-extrabold text-slate-600 mb-1">እንፋሎት ← → ቦታ</label><input id="hc-fxx" type="range" min="0" max="100" value="50" oninput="heroPreview()" class="w-full accent-luka-950" /></div>
+          <div><label class="block text-xs font-extrabold text-slate-600 mb-1">እንፋሎት ↑ ↓ ቦታ</label><input id="hc-fxy" type="range" min="0" max="100" value="55" oninput="heroPreview()" class="w-full accent-luka-950" /></div>
+          <div><label class="block text-xs font-extrabold text-slate-600 mb-1">ፊደል ቀለም</label><select id="hc-tone" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base"><option value="auto">🤖 በፎቶው መሰረት (ራስ-ሰር)</option><option value="dark">🌙 ጨለማ ፎቶ (ነጭ ጽሑፍ)</option><option value="light">☀️ ብርሃን ፎቶ (ጥቁር ጽሑፍ)</option></select></div>
+          <div><label class="block text-xs font-extrabold text-slate-600 mb-1">ሁለተኛ ምርት (አማራጭ)</label><select id="hc-chip2" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base"></select></div>
+          <div class="col-span-2 flex items-center gap-3 bg-luka-50 rounded-xl p-3"><label class="flex items-center gap-2 text-xs font-extrabold"><input id="hc-bgon" type="checkbox" class="w-5 h-5" /> 🎨 የጀርባ ቀለም (ከቪዲዮው ጀርባ ጋር እንዲመሳሰል)</label><input id="hc-bg" type="color" value="#060911" class="w-14 h-10 rounded-lg border border-slate-200 ml-auto" /></div>
+          <div class="col-span-2"><label class="block text-xs font-extrabold text-slate-600 mb-1">ርዕስ ከላይ (አማራጭ)</label><input id="hc-tagam" placeholder="ለምሳሌ፡ የሳምንቱ ምርጫ" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" /></div>
+          <div class="col-span-2"><label class="block text-xs font-extrabold text-slate-600 mb-1">መግለጫ በአማርኛ (ባዶ ከሆነ ከምርቱ መረጃ ይወሰዳል)</label><input id="hc-bodyam" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" /></div>
+          <div class="col-span-2"><label class="block text-xs font-extrabold text-slate-600 mb-1">Description (English, optional)</label><input id="hc-bodyen" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" /></div>
+          <div class="col-span-2"><label class="block text-xs font-extrabold text-slate-600 mb-1">🎥 ቪዲዮ — GitHub ላይ ከ index.html ጋር የተሰቀለ የፋይል ስም (ለምሳሌ jebena.mp4) ወይም ሙሉ https ሊንክ</label><input id="hc-video" placeholder="buna.mp4" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" /></div>
+          <button onclick="heroSave()" class="h-12 rounded-xl brand-gradient text-luka-300 font-extrabold">💾 አስቀምጥ</button>
+          <button onclick="document.getElementById('hero-editor-card').classList.add('hidden')" class="h-12 rounded-xl bg-luka-50 border border-slate-200 font-extrabold">ተመለስ</button>
+        </div>
       </div>
     </div>
 
@@ -846,6 +881,8 @@ function applyRemote(remote) {
     ratings: toArr(remote.ratings),
     waiters: normWaiters(toArr(remote.waiters, b.waiters)),
     riders: toArr(remote.riders),
+    heroCfg: remote.heroCfg ? { v: 1, slides: toArr(remote.heroCfg.slides) } : b.heroCfg,
+    heroImages: remote.heroImages || {},
     itemImages: menuOk ? (remote.itemImages || {}) : b.itemImages,
     paymentAccounts: (pa => (pa.telebirrNum === '0981135201' ? { ...pa, telebirrNum: '0911438596' } : pa))({ ...b.paymentAccounts, ...(remote.paymentAccounts || {}) }),
     houseSpecial: menuOk ? { ...b.houseSpecial, ...(remote.houseSpecial || {}) } : b.houseSpecial,
@@ -899,6 +936,7 @@ function toWire(st) {
   flat(w, 'recipes', st.recipes || {}, 1);
   flat(w, 'itemImages', st.itemImages || {}, 1);
   ['menu', 'hiddenItemIds', 'waiters', 'riders'].forEach(k => flat(w, k, st[k], 0));
+  flat(w, 'heroCfg', st.heroCfg, 0); flat(w, 'heroImages', st.heroImages || {}, 1);
   ['houseSpecial', 'paymentAccounts', 'settings'].forEach(k => flat(w, k, st[k], 1));
   w.schema = '3'; w.wire = '4';   // stored as numbers 3 and 4
   return w;
@@ -1048,6 +1086,7 @@ const HERO_SLIDES = [
     plate: LUKA_CHECHEBSA_SVG, motion: { steam:'rgba(255,236,214,.55)', steamTop:'26%' } }
 ];
 
+const DEFAULT_HERO = HERO_SLIDES.filter(s => ['ice-caramel', 'hibiscus', 'avocado'].includes(s.id));
 const DEFAULT_MENU = [
   { id:'m1', sub:'coffee', cat:'drink', fasting:true, price:80, am:"የኢትዮጵያ ቡና በሲኒ", en:"Ethiopian Sini Coffee", img:LUKA_SINI_SVG, ing:"100% የተቆላ የይርጋጨፌ ቡና እና የተጣራ ውሃ", min:"ፖታሲየም (Potassium)፣ ማግኒዥየም፣ ቫይታሚን B3", ben:"ንቃትን ይጨምራል፣ አንቲኦክሲዳንት ይዟል", alg:"ካፌይን (Caffeine)" },
   { id:'m2', sub:'coffee', cat:'drink', fasting:false, price:120, am:"ማኪያቶ በብርጭቆ", en:"Glass Macchiato", img:LUKA_MACCHIATO_SVG, ing:"ድርብ ኤስፕሬሶ ቡና እና ትኩስ የላም ወተት", min:"ካልሲየም (Calcium)፣ ፎስፈረስ፣ ፖታሲየም", ben:"ለአጥንት ጥንካሬ እና ፈጣን ሃይል ይረዳል", alg:"ወተት (Dairy)፣ ካፌይን" },
@@ -1098,7 +1137,7 @@ function normWaiters(list) {
 }
 
 let sharedState = {
-  schema: 3, riders: [], menu: DEFAULT_MENU.map(m => ({ ...m })),
+  schema: 3, riders: [], heroCfg: { v: 1, slides: DEFAULT_HERO.map(s => ({ ...s, builtin: true, enabled: true })) }, heroImages: {}, menu: DEFAULT_MENU.map(m => ({ ...m })),
   orders: [], alerts: [], hiddenItemIds: [], itemImages: {},
   houseSpecial: { active: true, itemId: 'm16', am: 'ስፔሻል የጤፍ ጨጨብሳ', price: 250, descAm: 'በንጹህ ቅቤ፣ በርበሬ እና ማር የተዘጋጀ ትኩስ የጤፍ ጨጨብሳ' },
   ratings: [],
@@ -1204,10 +1243,12 @@ function updateBadges() {
 function initHeroSlider() {
   const host = document.getElementById('lkSlidesHost'), dashes = document.getElementById('lkDashesHost'), stage = document.getElementById('lkHeroStage');
   if (!host || !dashes) return;
+  HS = buildHeroSlides(); if (currentSlide >= HS.length) currentSlide = 0;
+  heroSig = heroSignature();
   host.innerHTML = ''; dashes.innerHTML = '';
   const am = currentLang === 'am';
 
-  HERO_SLIDES.forEach((s, idx) => {
+  HS.forEach((s, idx) => {
     const el = document.createElement('div');
     el.className = `lk-slide ${s.bottomTheme} ${idx === currentSlide ? 'is-active' : ''}`;
     el.style.color = s.ink;
@@ -1221,9 +1262,9 @@ function initHeroSlider() {
         <i class="lk-bean" style="left:66%;bottom:14%;animation-delay:5.2s"></i>
       </div>` : '';
     el.innerHTML = `
-      <div class="lk-art ${s.motion ? 'has-motion' : ''}">
-        <img src="${s.plate}" alt="${escHtml((am ? s.headAm : s.headEn).join(' '))}" />
-        ${s.video ? `<video src="${s.video}" ${s.poster ? `poster="${s.poster}"` : ''} muted playsinline preload="metadata"></video>` : ''}
+      <div class="lk-art ${s.fit === 'cover' ? 'cover' : ''} ${s.fit === 'cover' && !s.video && s.fx !== 'none' ? 'ken' : ''} ${s.fx === 'shine' ? 'fx-shine' : ''}">
+        ${s.plate ? `<img src="${s.plate}" alt="${escHtml((am ? s.headAm : s.headEn).join(' '))}" />` : (s.video ? `<div style="position:absolute;inset:0;background:${s.stage}"></div>` : '<div style="position:absolute;inset:0;background:radial-gradient(900px 500px at 70% 20%,rgba(207,158,97,.28),transparent 60%),linear-gradient(160deg,#121826,#060911)"></div>')}
+        ${s.video ? `<video src="${s.video}" ${s.poster ? `poster="${s.poster}"` : ''} muted playsinline preload="${idx === currentSlide ? 'auto' : 'metadata'}"></video>` : ''}
         ${motion}
       </div>
       <div class="lk-copy">
@@ -1232,7 +1273,7 @@ function initHeroSlider() {
         <p class="lk-desc" style="color:${s.muted}">${am ? s.bodyAm : s.bodyEn}</p>
         ${(s.chips || []).length ? `<div class="lk-cta-row" style="margin-bottom:10px">${s.chips.map(cid => { const m = getEffectiveMenuItems(true).find(x => x.id === cid); return m ? `<button type="button" onclick="heroChip('${cid}')" class="lk-chip" style="border-color:${s.pill};color:${s.ink}">${escHtml(am ? m.am : m.en)} · ${m.price} ETB</button>` : ''; }).join('')}</div>` : ''}
         <div class="lk-cta-row">
-          <button type="button" onclick="orderHeroItem('${s.menuId}')" style="background:${s.fill};color:${s.fillInk}" class="px-6 py-3 rounded-full font-extrabold text-xs sm:text-sm shadow-lg hover:scale-105 transition">🛒 ${am ? 'አሁን ይዘዙ' : 'Order Now'}</button>
+          <button type="button" onclick="orderHeroItem('${s.menuId}')" style="background:${s.fill};color:${s.fillInk}" class="px-6 py-3 rounded-full font-extrabold text-xs sm:text-sm shadow-lg hover:scale-105 transition ${s.menuId ? '' : 'hidden'}">${am ? 'አሁን ይዘዙ' : 'Order Now'}</button>
           <button type="button" onclick="browseHeroCategory('${s.catFilter}')" style="border:1.5px solid ${s.ink};color:${s.ink}" class="px-5 py-3 rounded-full font-extrabold text-xs sm:text-sm hover:opacity-80 transition">${am ? 'ሙሉ ሜኑ ይመልከቱ' : 'Explore Menu'}</button>
         </div>
       </div>`;
@@ -1260,26 +1301,27 @@ function initHeroSlider() {
     if (Math.abs(e.deltaY) < 18) return;
     const now = Date.now(); if (now - wheelLock < 750) return; wheelLock = now;
     e.preventDefault();
-    goToSlide((currentSlide + (e.deltaY > 0 ? 1 : -1) + HERO_SLIDES.length) % HERO_SLIDES.length);
+    goToSlide((currentSlide + (e.deltaY > 0 ? 1 : -1) + HS.length) % HS.length);
   }, { passive: false });
   stage.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
   stage.addEventListener('touchend', e => {
     const dx = e.changedTouches[0].clientX - touchX;
-    if (Math.abs(dx) > 45) goToSlide((currentSlide + (dx < 0 ? 1 : -1) + HERO_SLIDES.length) % HERO_SLIDES.length);
+    if (Math.abs(dx) > 45) goToSlide((currentSlide + (dx < 0 ? 1 : -1) + HS.length) % HS.length);
   }, { passive: true });
 }
 
 function scheduleNextSlide(delayMs = 5200) {
   clearTimeout(autoSlideTimer);
   autoSlideTimer = setTimeout(() => {
-    if (!document.hidden && currentTab === 'customer') goToSlide((currentSlide + 1) % HERO_SLIDES.length);
+    if (!document.hidden && currentTab === 'customer') goToSlide((currentSlide + 1) % HS.length);
     else scheduleNextSlide(3000);
   }, delayMs);
 }
 
 function activateSlideMedia(idx) {
   const stage = document.getElementById('lkHeroStage');
-  if (stage && HERO_SLIDES[idx]) stage.style.backgroundColor = HERO_SLIDES[idx].stage;
+  if (stage && HS[idx]) stage.style.backgroundColor = HS[idx].stage;
+  fxStart(HS[idx]);
   let hasVideo = false;
   document.querySelectorAll('#lkSlidesHost .lk-slide').forEach((el, i) => {
     const vid = el.querySelector('video');
@@ -2037,7 +2079,7 @@ function renderStationKDS(station) {
 // ==================== 10. CASHIER ====================
 function setCashierSubTab(key) {
   currentCashierSubTab = key;
-  ['tables', 'orders', 'pos', 'delivery', 'menu', 'reports'].forEach(k => {
+  ['tables', 'orders', 'pos', 'delivery', 'menu', 'cover', 'reports'].forEach(k => {
     document.getElementById(`cashier-pane-${k}`)?.classList.toggle('hidden', k !== key);
     document.getElementById(`cashier-tab-${k}`)?.classList.toggle('is-active', k === key);
   });
@@ -2069,6 +2111,7 @@ function renderCashierOrders() {
 }
 
 function renderCashierView() {
+  if (currentCashierSubTab === 'cover') renderCoverManager();
   const paid = sharedState.orders.filter(o => o.status === 'paid' && dayKey(o.paidTs || o.createdTs) === todayKey());
   const rev = paid.reduce((s, o) => s + Number(o.total || 0), 0);
   const qrRev = paid.filter(o => String(o.source || '').startsWith('QR')).reduce((s, o) => s + Number(o.total || 0), 0);
@@ -3483,6 +3526,155 @@ function downloadUse() {
   csvDownload(`Luka_Consumption_${stockRange}_${todayKey()}.csv`, rows);
 }
 
+// ==================== 19. COVER PAGE MANAGER + CINEMATIC PHOTO MOTION ====================
+let HS = [], heroSig = '', heroEditId = '', heroPhotoData = '', heroPhotoMeta = null, heroDelPending = '';
+const FALLBACK_SLIDE = { id: 'brand', menuId: '', chips: [], catFilter: 'all', stage: '#060911', ink: '#f8f6f2', muted: '#cbd5e1', pill: '#cf9e61', fill: '#cf9e61', fillInk: '#060911', bottomTheme: 'has-dark-bottom',
+  tagAm: 'አዲስ አበባ · ልዩ ቡና', tagEn: 'ADDIS ABABA · SPECIALTY COFFEE', headAm: ['ሉካ', 'ካፌ'], headEn: ['Luka', 'Coffee'], bodyAm: 'ትኩስ የኢትዮጵያ ቡና፣ ኮልድ ብሩ፣ ጁስ እና ቁርስ በሰዓቱ እናቀርባለን።', bodyEn: 'Fresh Ethiopian coffee, cold brew, juice and breakfast — made to order.', plate: '', fx: 'bokeh', tone: 'dark', fxX: 50, fxY: 60 };
+function cleanName(t) { return String(t || '').replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean); }
+function buildHeroSlides() {
+  const cfg = (sharedState.heroCfg && sharedState.heroCfg.slides) || [], menu = getEffectiveMenuItems(true), imgs = sharedState.heroImages || {}, out = [];
+  cfg.forEach(c => {
+    if (c.enabled === false) return;
+    if (c.builtin) { out.push({ ...c, chips: c.chips || [c.menuId] }); return; }
+    const m = menu.find(x => x.id === c.menuId), plate = imgs[c.id];
+    if (!m || (!plate && !c.video)) return;
+    const dark = c.tone !== 'light';
+    out.push({ id: c.id, menuId: c.menuId, chips: [c.menuId, c.chip2].filter(Boolean), catFilter: m.sub,
+      stage: c.bg || (dark ? '#06090f' : '#f4f1ea'), ink: dark ? '#f8f6f2' : '#060911', muted: dark ? '#e2e8f0' : '#1e293b', pill: dark ? '#e0b26f' : '#8a5d28',
+      fill: dark ? '#cf9e61' : '#060911', fillInk: dark ? '#060911' : '#cf9e61', bottomTheme: dark ? 'has-dark-bottom' : 'has-light-bottom',
+      tagAm: c.tagAm || 'የሉካ ልዩ ሜኑ', tagEn: c.tagEn || 'LUKA SPECIAL', headAm: cleanName(m.am), headEn: cleanName(m.en),
+      bodyAm: c.bodyAm || m.ben || m.ing, bodyEn: c.bodyEn || m.ing || m.ben, plate: plate || '', video: c.video || '', fit: 'cover',
+      fx: c.fx || 'smoke', fxX: c.fxX ?? 50, fxY: c.fxY ?? 55, tone: dark ? 'dark' : 'light' });
+  });
+  return out.length ? out : [FALLBACK_SLIDE];
+}
+function heroSignature() { const i = sharedState.heroImages || {}; return JSON.stringify(sharedState.heroCfg) + '|' + Object.keys(i).map(k => k + i[k].length).join(',') + '|' + sharedState.menu.length; }
+function refreshHeroIfChanged() { const sig = heroSignature(); if (sig !== heroSig) { heroSig = sig; initHeroSlider(); } }
+
+// ---- soft cinematic effects drawn on one canvas (no emoji, no cartoon shapes)
+const FX = { raf: 0, parts: [], cfg: null, last: 0, spawn: 0 };
+function fxStop() { cancelAnimationFrame(FX.raf); FX.raf = 0; FX.parts = []; const cv = document.getElementById('lkFx'); if (cv) { const g = cv.getContext('2d'); if (g) g.clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none'; } }
+function fxStart(slide) {
+  fxStop();
+  const cv = document.getElementById('lkFx'); if (!cv || !slide || !slide.fx || slide.fx === 'none' || slide.fx === 'ken' || slide.fx === 'shine') return;
+  if (!cv.getContext || !cv.getContext('2d')) return;      // very old browsers: skip the effect, photo motion still works
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const st = document.getElementById('lkHeroStage'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = st.clientWidth * dpr; cv.height = st.clientHeight * dpr; cv.style.display = 'block';
+  FX.cfg = slide; FX.dpr = dpr; FX.last = performance.now(); FX.spawn = 0;
+  const loop = t => {
+    FX.raf = requestAnimationFrame(loop);
+    if (document.hidden || currentTab !== 'customer') { FX.last = t; return; }
+    const dt = Math.min(48, t - FX.last); FX.last = t; fxFrame(cv, dt);
+  };
+  FX.raf = requestAnimationFrame(loop);
+}
+function fxFrame(cv, dt) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, s = FX.cfg, k = FX.dpr, dark = s.tone !== 'light';
+  g.clearRect(0, 0, W, H);
+  g.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+  const smoke = s.fx === 'smoke';
+  FX.spawn += dt;
+  const every = smoke ? 110 : 260;
+  while (FX.spawn > every && FX.parts.length < (smoke ? 55 : 26)) {
+    FX.spawn -= every;
+    if (smoke) FX.parts.push({ x: (s.fxX / 100) * W + (Math.random() - .5) * 46 * k, y: (s.fxY / 100) * H, vx: (Math.random() - .5) * .018 * k, vy: -(.026 + Math.random() * .03) * k, r: (16 + Math.random() * 14) * k, gr: (.012 + Math.random() * .012) * k, age: 0, life: 4200 + Math.random() * 2600, a: .09 + Math.random() * .07 });
+    else FX.parts.push({ x: Math.random() * W, y: H * (.55 + Math.random() * .5), vx: (Math.random() - .5) * .012 * k, vy: -(.01 + Math.random() * .025) * k, r: (5 + Math.random() * 20) * k, gr: 0, age: 0, life: 6000 + Math.random() * 5000, a: .08 + Math.random() * .18, ph: Math.random() * 6 });
+  }
+  FX.spawn = Math.min(FX.spawn, every);
+  FX.parts = FX.parts.filter(p => (p.age += dt) < p.life);
+  FX.parts.forEach(p => {
+    p.x += (p.vx + (smoke ? Math.sin(p.age / 700 + p.y / 90) * .01 * k : Math.sin(p.age / 1500 + p.ph) * .006 * k)) * dt; p.y += p.vy * dt; p.r += p.gr * dt;
+    const u = p.age / p.life, env = Math.sin(Math.PI * u), a = p.a * env;
+    const col = smoke ? (dark ? '255,255,255' : '120,100,88') : '255,214,150';
+    const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+    gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(smoke ? 1 : .75, `rgba(${col},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill();
+  });
+}
+window.addEventListener('resize', () => { if (FX.cfg && FX.raf) fxStart(FX.cfg); });
+
+// ---- manager (cashier → 🖼️ ኮቨር ፔጅ)
+function heroCfgList() { return sharedState.heroCfg.slides; }
+function saveHero() { pushStateToFirebase(); refreshHeroIfChanged(); renderCoverManager(); }
+function heroMove(id, d) { const l = heroCfgList(), i = l.findIndex(x => x.id === id), j = i + d; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; saveHero(); }
+function heroToggle(id) { const c = heroCfgList().find(x => x.id === id); if (c) { c.enabled = c.enabled === false; saveHero(); } }
+function heroDelete(id) {
+  if (heroDelPending !== id) { heroDelPending = id; renderCoverManager(); setTimeout(() => { if (heroDelPending === id) { heroDelPending = ''; renderCoverManager(); } }, 5000); return; }
+  heroDelPending = ''; sharedState.heroCfg.slides = heroCfgList().filter(x => x.id !== id);
+  const im = { ...(sharedState.heroImages || {}) }; delete im[id]; sharedState.heroImages = im; saveHero(); showToast('🗑️ ስላይዱ ተሰርዟል');
+}
+function heroOptions(selId, withNone) {
+  return (withNone ? '<option value="">— የለም —</option>' : '') + sharedState.menu.map(m => `<option value="${m.id}" ${m.id === selId ? 'selected' : ''}>${escHtml(m.am)}</option>`).join('');
+}
+function heroEdit(id) {
+  heroEditId = id; heroPhotoData = ''; heroPhotoMeta = null;
+  const c = id ? heroCfgList().find(x => x.id === id) : null, card = document.getElementById('hero-editor-card');
+  document.getElementById('hc-menu').innerHTML = heroOptions(c ? c.menuId : '', false);
+  document.getElementById('hc-chip2').innerHTML = heroOptions(c ? c.chip2 : '', true);
+  const set = (k, v) => document.getElementById(k).value = v == null ? '' : v;
+  set('hc-fx', c ? c.fx || 'smoke' : 'smoke'); set('hc-fxx', c ? c.fxX ?? 50 : 50); set('hc-fxy', c ? c.fxY ?? 55 : 55); set('hc-tone', c ? c.toneSet || 'auto' : 'auto');
+  document.getElementById('hc-bgon').checked = !!(c && c.bgSet); set('hc-bg', c && c.bg ? c.bg : '#060911');
+  set('hc-tagam', c ? c.tagAm : ''); set('hc-bodyam', c ? c.bodyAm : ''); set('hc-bodyen', c ? c.bodyEn : ''); set('hc-video', c ? c.video : '');
+  card.classList.remove('hidden'); document.getElementById('hc-title').textContent = id ? '✏️ ስላይድ ማስተካከያ' : '➕ አዲስ ስላይድ';
+  heroPreview(); card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function analyzeImage(dataUrl, cb) {
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 24, 24);
+    const d = g.getImageData(0, 0, 24, 24).data; let r = 0, gg = 0, b = 0, n = 0, lum = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; lum += (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255; }
+    const hex = v => Math.round(v / n).toString(16).padStart(2, '0');
+    cb({ bg: `#${hex(r)}${hex(gg)}${hex(b)}`, tone: lum / n < .55 ? 'dark' : 'light' });
+  };
+  im.src = dataUrl;
+}
+function heroPhoto(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  compressImage(f, d => { heroPhotoData = d; analyzeImage(d, m => { heroPhotoMeta = m; heroPreview(); }); heroPreview(); }, 1280, 0.72);
+}
+function heroPreview() {
+  const el = document.getElementById('hc-preview'); if (!el) return;
+  const c = heroEditId ? heroCfgList().find(x => x.id === heroEditId) : null;
+  const img = heroPhotoData || (c && (sharedState.heroImages || {})[c.id]) || '';
+  const x = +val('hc-fxx'), y = +val('hc-fxy'), fx = val('hc-fx');
+  el.innerHTML = img ? `<div class="relative w-full aspect-[4/5] sm:aspect-video rounded-2xl overflow-hidden bg-black"><img src="${img}" class="absolute inset-0 w-full h-full object-cover" alt="" />
+      ${fx === 'smoke' ? `<span class="absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white bg-red-500/80 shadow" style="left:${x}%;top:${y}%"></span><span class="absolute left-2 bottom-2 text-[10px] font-bold bg-black/60 text-white px-2 py-1 rounded-lg">🔴 እንፋሎቱ ከዚህ ይወጣል</span>` : ''}</div>`
+    : '<p class="text-xs font-bold text-slate-500 bg-luka-50 rounded-xl p-4 text-center">📷 ፎቶ ይምረጡ — በራሱ ሲኒማ እንቅስቃሴ ያገኛል</p>';
+}
+function heroSave() {
+  const menuId = val('hc-menu'), old = heroEditId ? heroCfgList().find(x => x.id === heroEditId) : null;
+  const hasImg = heroPhotoData || (old && (sharedState.heroImages || {})[old.id]);
+  if (!menuId) { showToast('⚠️ ምርት ይምረጡ'); return; }
+  if (!hasImg && !val('hc-video')) { showToast('📷 ፎቶ ያያይዙ (ወይም የቪዲዮ ፋይል ስም ይጻፉ)'); return; }
+  const id = old ? old.id : `hs_${Date.now()}`, toneSet = val('hc-tone');
+  const meta = heroPhotoMeta || {};
+  const cfg = { ...(old || {}), id, enabled: old ? old.enabled !== false : true, menuId, chip2: val('hc-chip2'), fx: val('hc-fx'), fxX: +val('hc-fxx'), fxY: +val('hc-fxy'),
+    toneSet, tone: toneSet === 'auto' ? (meta.tone || (old && old.tone) || 'dark') : toneSet, bgSet: document.getElementById('hc-bgon').checked,
+    bg: document.getElementById('hc-bgon').checked ? val('hc-bg') : (meta.bg || (old && !old.bgSet && old.bg) || ''),
+    tagAm: val('hc-tagam'), bodyAm: val('hc-bodyam'), bodyEn: val('hc-bodyen'), video: val('hc-video') };
+  if (heroPhotoData) sharedState.heroImages = { ...(sharedState.heroImages || {}), [id]: heroPhotoData };
+  if (old) heroCfgList()[heroCfgList().indexOf(old)] = cfg; else heroCfgList().push(cfg);
+  document.getElementById('hero-editor-card').classList.add('hidden'); heroEditId = ''; heroPhotoData = '';
+  saveHero(); showToast('🖼️ ስላይዱ ተቀምጧል');
+}
+const FXN = { smoke: '🌫️ እንፋሎት', bokeh: '✨ ብርሃን', shine: '💫 ብልጭታ', ken: '🎞️ ዝግታ ማጉላት', none: '— ምንም' };
+function renderCoverManager() {
+  const el = document.getElementById('hero-list'); if (!el) return;
+  const l = heroCfgList(), imgs = sharedState.heroImages || {}, menu = sharedState.menu;
+  el.innerHTML = l.length ? l.map((c, i) => {
+    const m = menu.find(x => x.id === c.menuId), thumb = c.builtin ? c.plate : imgs[c.id], off = c.enabled === false, ok = c.builtin || (m && (thumb || c.video));
+    return `<div class="flex items-center gap-3 rounded-2xl p-2.5 border ${off ? 'bg-slate-50 opacity-60' : 'bg-luka-50'} border-slate-200">
+      <div class="w-16 h-16 rounded-xl overflow-hidden bg-black shrink-0">${thumb ? `<img src="${thumb}" class="w-full h-full object-cover" alt="" />` : '<span class="grid place-items-center h-full text-2xl">🖼️</span>'}</div>
+      <div class="flex-1 min-w-0"><p class="font-extrabold text-sm truncate">${i + 1}. ${escHtml(m ? m.am : '(ምርት የለም)')}</p><p class="text-[11px] font-bold text-slate-500">${c.builtin ? '🎬 የተዘጋጀ ቪዲዮ ስላይድ' : (FXN[c.fx] || '')}${ok ? '' : ' · ⚠️ ፎቶ የለም'}</p></div>
+      <div class="flex flex-col gap-1"><button onclick="heroMove('${c.id}',-1)" class="w-8 h-6 rounded-md bg-white border border-slate-200 text-xs font-bold">▲</button><button onclick="heroMove('${c.id}',1)" class="w-8 h-6 rounded-md bg-white border border-slate-200 text-xs font-bold">▼</button></div>
+      <div class="flex flex-col gap-1">
+        <button onclick="heroToggle('${c.id}')" class="h-6 px-2 rounded-md text-[10px] font-extrabold ${off ? 'bg-slate-300' : 'bg-emerald-600 text-white'}">${off ? 'ጠፍቷል' : 'በርቷል'}</button>
+        <div class="flex gap-1">${c.builtin ? '' : `<button onclick="heroEdit('${c.id}')" class="w-8 h-6 rounded-md bg-white border border-slate-200 text-xs">✏️</button>`}<button onclick="heroDelete('${c.id}')" class="${c.builtin ? 'w-[68px]' : 'w-8'} h-6 rounded-md text-xs font-bold ${heroDelPending === c.id ? 'bg-red-600 text-white' : 'bg-white border border-red-200 text-red-600'}">${heroDelPending === c.id ? '⚠️' : '🗑️'}</button></div></div></div>`;
+  }).join('') : '<p class="text-sm text-slate-500 bg-luka-50 rounded-2xl p-5 text-center">ስላይድ የለም — ደንበኛው የሉካ ካፌ መደበኛ ሽፋን ያያል። “➕ አዲስ ስላይድ” ይንኩ።</p>';
+}
+
 // ==================== 14. RATINGS & RENDER ====================
 let myRatingId = '';
 const ratingText = r => `${'⭐'.repeat(r.stars)} ${tblLabel(r.table)} — ${r.stars}/5${r.stars <= 2 ? ' ⚠️ ዝቅተኛ ሬቲንግ!' : ''}${r.comment ? ` · 💬 “${r.comment}”` : ''}`;
@@ -3521,6 +3713,7 @@ function renderAllViews() {
   else if (currentTab === 'waiter') renderWaiter();
   else if (currentTab === 'live') renderLive();
   else if (currentTab === 'stock') renderStock();
+  if (currentTab === 'customer') refreshHeroIfChanged();
   tickTimers();
 }
 
