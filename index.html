@@ -840,10 +840,25 @@
       <div class="brand-gradient text-white p-4 flex items-center justify-between"><h3 class="font-extrabold text-lg flex items-center gap-2"><span class="emo-tile">🛵</span>ሉካ ዲሊቨሪ</h3><button onclick="toggleModal('modal-delivery', false)" class="text-white text-xl font-bold">✕</button></div>
       <div class="p-5 overflow-y-auto flex-1 space-y-3 text-sm">
         <div class="bg-luka-50 rounded-2xl p-3 text-xs font-bold text-slate-700 space-y-1"><p>1️⃣ መረጃዎን ያስገቡ → 🍽️ ሙሉ ሜኑውን ከፎቶ ጋር ይምረጡ</p><p>2️⃣ 💳 በቴሌብር/CBE ይክፈሉ → 📸 ደረሰኙን ያያይዙ</p><p>3️⃣ ✅ ካሸሩ ክፍያውን ሲያረጋግጥ ወዲያው ወደ 🍳 ኪችን እና ☕ ባሪስታ ይሄዳል</p></div>
-        <input type="text" id="deliv-name" placeholder="👤 ሙሉ ስምዎ" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" />
-        <input type="tel" id="deliv-phone" inputmode="numeric" placeholder="📞 ስልክ ቁጥርዎ (09…)" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" />
+        <div class="grid grid-cols-2 gap-1.5 bg-luka-100 p-1 rounded-2xl" role="group" aria-label="Delivery location type">
+          <button type="button" id="deliv-mode-far" onclick="setDelivMode(false)" class="min-h-[44px] px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>መደበኛ ዲሊቨሪ</span>
+          </button>
+          <button type="button" id="deliv-mode-near" onclick="setDelivMode(true)" class="min-h-[44px] px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>
+            <span>ካፌው አካባቢ (ሱቅ)</span>
+          </button>
+        </div>
+        <p id="deliv-near-hint" class="hidden text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">እዚያው ካፌው አካባቢ ላሉ ሱቆች፣ ቢሮዎች እና ህንጻዎች — ስምዎን፣ ስልክዎን እና የሱቅዎን ስም ብቻ ያስገቡ (ካርታ አያስፈልግም)።</p>
+        <input type="text" id="deliv-name" placeholder="👤 ሙሉ ስምዎ *" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" />
+        <input type="tel" id="deliv-phone" inputmode="numeric" placeholder="📞 ስልክ ቁጥርዎ (09…) *" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" />
+        <div id="deliv-shop-wrap" class="space-y-1">
+          <label id="deliv-shop-label" for="deliv-shop" class="block text-[11px] font-extrabold text-slate-600 px-0.5">የሱቅ / ቢሮ / ህንጻ ስም (አማራጭ)</label>
+          <input type="text" id="deliv-shop" placeholder="ለምሳሌ፡ ፀሐይ ፋርማሲ፣ አቢሲኒያ ባንክ፣ ቦሌ ሞል 204" class="w-full h-12 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-base" />
+        </div>
         <textarea id="deliv-address" rows="2" oninput="addrAuto=false" placeholder="📍 መድረሻ አድራሻ / ሰፈር / የቤት ቁጥር" class="w-full rounded-xl px-3 py-2.5 bg-luka-50 border border-slate-200 font-bold text-base"></textarea>
-        <div class="space-y-2">
+        <div id="deliv-map-section" class="space-y-2">
           <button type="button" onclick="useMyLocation()" class="w-full h-12 rounded-xl bg-emerald-700 text-white font-extrabold text-sm">📍 አሁን ያለሁበትን ቦታ ተጠቀም</button>
           <div class="flex gap-2"><input id="deliv-search" placeholder="🔍 ሰፈር / ቦታ ፈልግ (ለምሳሌ ቦሌ ሜዲኮ)" onkeydown="if(event.key==='Enter')searchPlace()" class="flex-1 h-11 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-sm" /><button type="button" onclick="searchPlace()" class="h-11 px-4 rounded-xl brand-gradient text-luka-300 font-extrabold">🔍</button></div>
           <div id="deliv-results" class="space-y-1.5"></div>
@@ -2241,24 +2256,56 @@ async function searchPlace() {
 }
 function pickPlace(lat, lng) { document.getElementById('deliv-results').innerHTML = ''; setDelivPoint(+lat, +lng, true); if (dmap) dmap.setView([+lat, +lng], 17); }
 
+let delivModeNear = false;
+function setDelivMode(near) {
+  delivModeNear = !!near;
+  const bFar = document.getElementById('deliv-mode-far');
+  const bNear = document.getElementById('deliv-mode-near');
+  const onCls = 'brand-gradient text-luka-300 shadow';
+  const offCls = 'text-slate-600 hover:text-luka-950';
+  if (bFar) {
+    onCls.split(' ').forEach(c => bFar.classList.toggle(c, !delivModeNear));
+    offCls.split(' ').forEach(c => bFar.classList.toggle(c, delivModeNear));
+  }
+  if (bNear) {
+    onCls.split(' ').forEach(c => bNear.classList.toggle(c, delivModeNear));
+    offCls.split(' ').forEach(c => bNear.classList.toggle(c, !delivModeNear));
+  }
+  document.getElementById('deliv-near-hint')?.classList.toggle('hidden', !delivModeNear);
+  document.getElementById('deliv-map-section')?.classList.toggle('hidden', delivModeNear);
+  const sl = document.getElementById('deliv-shop-label');
+  if (sl) sl.textContent = delivModeNear ? 'የሱቅ / ቢሮ / ህንጻ ስም *' : 'የሱቅ / ቢሮ / ህንጻ ስም (አማራጭ)';
+  const si = document.getElementById('deliv-shop');
+  if (si) si.classList.toggle('border-emerald-400', delivModeNear);
+  const ta = document.getElementById('deliv-address');
+  if (ta) ta.placeholder = delivModeNear
+    ? 'ተጨማሪ ምልክት (ለምሳሌ፡ 2ኛ ፎቅ፣ በቀኝ በኩል — አማራጭ)'
+    : '📍 መድረሻ አድራሻ / ሰፈር / የቤት ቁጥር *';
+  if (!delivModeNear) initDelivMap();
+}
 function openDeliveryStart() {
   document.getElementById('holiday-overlay')?.classList.add('hidden');
-  ['name', 'phone', 'address'].forEach(k => { const e = document.getElementById('deliv-' + k); if (e) e.value = delivInfo[k] || ''; });
+  ['name', 'phone', 'shop'].forEach(k => { const e = document.getElementById('deliv-' + k); if (e) e.value = delivInfo[k] || ''; });
+  const addrEl = document.getElementById('deliv-address');
+  if (addrEl) addrEl.value = delivInfo.nearby ? (delivInfo.landmark || '') : (delivInfo.address || '');
   addrAuto = !delivInfo.address; delivDraft = { lat: delivInfo.lat ?? null, lng: delivInfo.lng ?? null };
   renderInstallButtons(); renderAllPaymentCopyBoxes(); toggleModal('modal-delivery', true);
-  initDelivMap();
-  if (delivDraft.lat == null) setTimeout(useMyLocation, 500);      // pick the current spot automatically
+  setDelivMode(!!delivInfo.nearby);
+  if (!delivModeNear && delivDraft.lat == null) setTimeout(useMyLocation, 500);
 }
 function startDeliveryMode() {
-  const name = val('deliv-name'), phone = normPhone(val('deliv-phone')), address = val('deliv-address');
-  if (!name || !address) { showToast('⚠️ ስም እና አድራሻ ያስገቡ (ወይም በካርታ ይምረጡ)'); return; }
+  const name = val('deliv-name'), phone = normPhone(val('deliv-phone')), shop = val('deliv-shop'), rawAddr = val('deliv-address');
+  if (!name) { showToast('⚠️ እባክዎ ሙሉ ስምዎን ያስገቡ'); return; }
   if (!phone) { showToast('⚠️ ትክክለኛ ስልክ ቁጥር ያስገቡ (09… / 07…)'); return; }
-  delivInfo = { name, phone, address, lat: delivDraft.lat, lng: delivDraft.lng };
+  if (delivModeNear && !shop) { showToast('⚠️ እባክዎ የሱቅዎን ወይም የቢሮዎን ስም ያስገቡ'); document.getElementById('deliv-shop')?.focus(); return; }
+  if (!delivModeNear && !rawAddr) { showToast('⚠️ ስም እና አድራሻ ያስገቡ (ወይም በካርታ ይምረጡ)'); return; }
+  const address = delivModeNear ? (rawAddr ? `ካፌው አካባቢ · ${shop} — ${rawAddr}` : `ካፌው አካባቢ · ${shop}`) : rawAddr;
+  delivInfo = { name, phone, shop, nearby: delivModeNear, landmark: delivModeNear ? rawAddr : '', address, lat: delivModeNear ? null : delivDraft.lat, lng: delivModeNear ? null : delivDraft.lng };
   try { localStorage.setItem('luka_deliv_info', JSON.stringify(delivInfo)); } catch (e) {}
   customerTable = 'Delivery'; isAddonMode = false;
   toggleModal('modal-delivery', false); renderCustomerView();
   document.getElementById('menu-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  showToast('🛵 ዲሊቨሪ — የሚፈልጉትን ከሜኑው ይምረጡ');
+  showToast(delivModeNear ? `ካፌው አካባቢ · ${shop} — የሚፈልጉትን ከሜኑው ይምረጡ` : '🛵 ዲሊቨሪ — የሚፈልጉትን ከሜኑው ይምረጡ');
 }
 function exitDeliveryMode() { customerTable = 'Takeaway'; renderCustomerView(); }
 
@@ -2283,8 +2330,10 @@ function renderDeliveryBanner() {
   if (dm) document.getElementById('waiter-widget')?.classList.add('hidden');
   const el = document.getElementById('delivery-banner');
   if (el) el.innerHTML = dm ? `<div class="bg-luka-950 text-white rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
-      <div class="min-w-0"><p class="font-extrabold flex items-center gap-2"><span class="emo-tile">🛵</span>የዲሊቨሪ ትዕዛዝ</p>
-        <p class="text-xs text-luka-200 mt-1.5">👤 ${escHtml(delivInfo.name)} · 📞 ${escHtml(delivInfo.phone)}</p><p class="text-xs text-luka-200">📍 ${escHtml(delivInfo.address)}${delivInfo.lat != null ? ' 🗺️' : ''}</p>
+      <div class="min-w-0"><p class="font-extrabold flex items-center gap-2 flex-wrap"><span class="emo-tile">🛵</span><span>የዲሊቨሪ ትዕዛዝ</span>${delivInfo.nearby ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">ካፌው አካባቢ</span>' : ''}</p>
+        <p class="text-xs text-luka-200 mt-1.5">👤 ${escHtml(delivInfo.name)} · 📞 ${escHtml(delivInfo.phone)}</p>
+        ${delivInfo.shop ? `<p class="text-xs font-extrabold text-luka-300 mt-0.5">ሱቅ/ቢሮ፡ ${escHtml(delivInfo.shop)}</p>` : ''}
+        <p class="text-xs text-luka-200">📍 ${escHtml(delivInfo.address)}${delivInfo.lat != null ? ' 🗺️' : ''}</p>
         <p class="text-[11px] text-luka-300 mt-1 font-bold">🍽️ ከታች ይምረጡ → 🛒 ቅርጫት → 💳 ይክፈሉ → 📸 ደረሰኝ ያያይዙ · ዲሊቨሪ ${DELIVERY_FEE} ETB</p></div>
       <div class="flex gap-2"><button onclick="openDeliveryStart()" class="h-10 px-3 rounded-xl bg-white/10 text-xs font-extrabold">✏️ ቀይር</button>${deliveryApp ? '' : '<button onclick="exitDeliveryMode()" class="h-10 px-3 rounded-xl bg-white/10 text-xs font-extrabold">✖️ ተው</button>'}</div></div>` : '';
   const tr = document.getElementById('delivery-tracker'); if (!tr) return;
@@ -2340,24 +2389,25 @@ function renderCartDelivery() {
   if (customerTable !== 'Delivery') { el.innerHTML = ''; return; }
   const total = getCartSubtotal() + DELIVERY_FEE + Number(selectedTip);
   el.innerHTML = `<div class="bg-white rounded-2xl p-3.5 shadow-sm space-y-2.5 ring-2 ring-luka-300/60">
-    <div class="flex justify-between items-start gap-2"><div><p class="font-extrabold text-sm">🛵 የዲሊቨሪ መረጃ</p><p class="text-xs text-slate-600 mt-0.5">👤 ${escHtml(delivInfo.name)} · 📞 ${escHtml(delivInfo.phone)}<br>📍 ${escHtml(delivInfo.address)}${delivInfo.lat != null ? ' 🗺️ በካርታ ተመርጧል' : ''}</p></div><button onclick="toggleModal('modal-cart', false);openDeliveryStart()" class="text-xs font-extrabold bg-luka-50 border border-slate-200 px-2.5 py-1.5 rounded-lg">✏️</button></div>
+    <div class="flex justify-between items-start gap-2"><div><p class="font-extrabold text-sm flex items-center gap-1.5 flex-wrap"><span>🛵 የዲሊቨሪ መረጃ</span>${delivInfo.nearby ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ካፌው አካባቢ</span>' : ''}</p><p class="text-xs text-slate-600 mt-0.5">👤 ${escHtml(delivInfo.name)} · 📞 ${escHtml(delivInfo.phone)}${delivInfo.shop ? `<br><b>ሱቅ/ቢሮ፡ ${escHtml(delivInfo.shop)}</b>` : ''}<br>📍 ${escHtml(delivInfo.address)}${delivInfo.lat != null ? ' 🗺️ በካርታ ተመርጧል' : ''}</p></div><button onclick="toggleModal('modal-cart', false);openDeliveryStart()" class="text-xs font-extrabold bg-luka-50 border border-slate-200 px-2.5 py-1.5 rounded-lg">✏️</button></div>
     <div class="bg-amber-50 rounded-xl p-3 text-xs font-bold text-amber-950 space-y-1"><p>1️⃣ ከታች ያለውን ቁጥር ኮፒ አድርገው <b>${total} ETB</b> በቴሌብር ወይም CBE ይክፈሉ</p><p>2️⃣ የክፍያውን ስክሪንሾት እዚህ ያያይዙ</p><p>3️⃣ ካሸሩ ሲያረጋግጥ ዝግጅቱ ይጀመራል</p></div>
     <label class="flex items-center justify-center gap-2 h-12 rounded-xl border-2 border-dashed ${delivShot ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-slate-300 bg-luka-50'} font-extrabold text-sm cursor-pointer">${delivShot ? '✅ ደረሰኙ ተያይዟል — ቀይር' : '📸 የክፍያ ደረሰኝ ያያይዙ *'}<input type="file" accept="image/*" class="hidden" onchange="pickDelivShot(this)" /></label>
     ${delivShot ? `<img src="${delivShot}" alt="" class="w-full max-h-44 object-contain rounded-xl border border-slate-200 bg-white" />` : ''}</div>`;
 }
 function submitDeliveryCart() {
   const entries = Object.entries(cart); if (!entries.length) return;
-  if (!delivInfo.name || !normPhone(delivInfo.phone)) { toggleModal('modal-cart', false); openDeliveryStart(); return; }
+  if (!delivInfo.name || !normPhone(delivInfo.phone) || (delivInfo.nearby && !delivInfo.shop)) { toggleModal('modal-cart', false); openDeliveryStart(); return; }
   if (!delivShot) { showToast('📸 እባክዎ የክፍያ ደረሰኝ (screenshot) ያያይዙ'); document.getElementById('cart-delivery-box')?.scrollIntoView({ behavior: 'smooth' }); return; }
   const menu = getEffectiveMenuItems(true), now = Date.now();
   const items = entries.map(([id, qty]) => { const m = menu.find(x => x.id === id); return { uid: `dl_${id}_${now}_${Math.random().toString(36).slice(2, 5)}`, id, am: m.am, en: m.en, cat: m.cat, price: m.price, qty, ready: false, served: false, ts: now }; });
   const note = (document.getElementById('order-note')?.value || '').trim();
-  const ord = { id: `DELIV-${Math.floor(1000 + Math.random() * 9000)}`, table: 'Delivery', source: 'Luka Delivery', status: 'active', verify: 'pending', prepaid: true,
+  const shopTag = delivInfo.shop ? ` [ሱቅ: ${delivInfo.shop}]` : '';
+  const ord = { id: `DELIV-${Math.floor(1000 + Math.random() * 9000)}`, table: 'Delivery', source: delivInfo.nearby ? 'Luka Delivery · Nearby' : 'Luka Delivery', status: 'active', verify: 'pending', prepaid: true,
     items, pendingItems: [], tip: Number(selectedTip), deliveryFee: DELIVERY_FEE, customer: { ...delivInfo }, phone: delivInfo.phone, phones: [delivInfo.phone],
-    note: `${delivInfo.name} (${delivInfo.phone}) — ${delivInfo.address}${note ? ' | ' + note : ''}`, shot: delivShot, createdAt: nowTime(), createdTs: now };
+    note: `${delivInfo.name}${shopTag} (${delivInfo.phone}) — ${delivInfo.address}${note ? ' | ' + note : ''}`, shot: delivShot, createdAt: nowTime(), createdTs: now };
   ord.total = calculateOrderTotals(ord).confirmedTotal;
   sharedState.orders.unshift(ord);
-  pushAlert('customer', `🛵💳 አዲስ ዲሊቨሪ ${ord.id} — ${ord.total} ETB · ${delivInfo.name} · ክፍያ ማረጋገጫ ይጠብቃል`, 'verify');
+  pushAlert('customer', `🛵💳 አዲስ ዲሊቨሪ ${ord.id} — ${ord.total} ETB · ${delivInfo.name}${shopTag} · ክፍያ ማረጋገጫ ይጠብቃል`, 'verify');
   setMyDeliveries([ord.id, ...myDeliveries()]);
   cart = {}; selectedTip = 0; delivShot = ''; syncNoteInputs('');
   toggleModal('modal-cart', false); pushStateToFirebase(); renderAllViews();
@@ -2437,7 +2487,7 @@ function renderDeliveryAdmin() {
   const vb = document.getElementById('verify-banner');
   if (vb) vb.innerHTML = pend.length ? `<button onclick="setCashierSubTab('delivery')" class="w-full text-left bg-amber-400 text-luka-950 rounded-2xl px-4 py-3 font-extrabold shadow-lg flex justify-between items-center"><span>🛵💳 ${pend.length} የዲሊቨሪ ክፍያ ማረጋገጫ ይጠብቃሉ</span><span>አረጋግጥ →</span></button>` : '';
   if (vb) vb.innerHTML += staleBannerHtml();
-  const who = o => { const c = o.customer || {}; return `👤 ${escHtml(c.name || '')} · 📞 <a href="tel:${escHtml(c.phone || '')}" class="underline">${escHtml(c.phone || '')}</a><br>📍 ${escHtml(c.address || '')} · <a href="${mapLink(c)}" target="_blank" rel="noopener" class="underline font-extrabold">🗺️ ካርታ</a> · <a href="${dirLink(c)}" target="_blank" rel="noopener" class="underline font-extrabold">🧭 መንገድ</a>`; };
+  const who = o => { const c = o.customer || {}; return `${c.nearby ? '<span class="inline-block text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mr-1 mb-0.5">ካፌው አካባቢ</span>' : ''}👤 ${escHtml(c.name || '')} · 📞 <a href="tel:${escHtml(c.phone || '')}" class="underline">${escHtml(c.phone || '')}</a>${c.shop ? `<br><b>ሱቅ/ቢሮ፡ ${escHtml(c.shop)}</b>` : ''}<br>📍 ${escHtml(c.address || '')}${c.nearby && c.lat == null ? '' : ` · <a href="${mapLink(c)}" target="_blank" rel="noopener" class="underline font-extrabold">🗺️ ካርታ</a> · <a href="${dirLink(c)}" target="_blank" rel="noopener" class="underline font-extrabold">🧭 መንገድ</a>`}`; };
   el.innerHTML = (pend.length ? `<h4 class="text-sm font-extrabold text-amber-900">💳 ክፍያ ማረጋገጫ የሚጠብቁ (${pend.length})</h4>` + pend.map(o => `
     <div class="bg-amber-50 ring-2 ring-amber-300 rounded-2xl p-3.5 space-y-2.5">
       <div class="flex justify-between gap-3"><div class="text-xs"><p class="font-black text-sm text-luka-950 flex items-center gap-2">${o.id} ${timerHtml(o.createdTs, 5)}</p><p class="mt-1 font-bold">${who(o)}</p></div>
