@@ -742,6 +742,13 @@
           </div>
           <div id="w-table-status"></div>
         </div>
+        <div id="w-occupied-wrap" class="hidden bg-white rounded-2xl p-3 shadow-sm border border-luka-300/50 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-luka-950">🪑 የተያዙ ወንበሮች — ተጨማሪ መመዝገቢያ</h3>
+            <span class="text-[10px] font-bold text-slate-500">ወንበር ላይ ጠቅ አድርገው ተጨማሪ ይመዝግቡ</span>
+          </div>
+          <div id="w-occupied-tables" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+        </div>
         <div id="w-list" class="grid sm:grid-cols-2 gap-2.5"></div>
       </div>
       <div class="space-y-3">
@@ -828,6 +835,73 @@
     <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="brand-gradient text-white p-4 flex items-center justify-between"><h3 id="modal-table-title" class="font-extrabold text-lg">ጠረጴዛ 1</h3><button onclick="toggleModal('modal-table-detail', false)" class="text-white text-xl font-bold">✕</button></div>
       <div id="modal-table-body" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <div id="modal-table-addon" onclick="if(event.target===this)toggleModal('modal-table-addon', false)" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="brand-gradient text-white p-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="addon-modal-title" class="font-extrabold text-base sm:text-lg text-luka-300">+ ተጨማሪ ትዕዛዝ መመዝገቢያ</h3>
+          <p id="addon-modal-sub" class="text-[11px] text-white/80 font-bold"></p>
+        </div>
+        <button onclick="toggleModal('modal-table-addon', false)" class="w-9 h-9 rounded-full bg-white/15 text-white font-bold text-lg shrink-0">✕</button>
+      </div>
+      <div class="px-4 py-2.5 bg-luka-50 border-b border-slate-200 grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white rounded-xl p-2 border border-slate-200/70"><p class="text-[10px] font-bold text-slate-500">የአሁኑ ሂሳብ</p><p id="addon-cur-total" class="text-sm font-black text-luka-950">0 ETB</p></div>
+        <div class="bg-amber-50 rounded-xl p-2 border border-amber-200"><p class="text-[10px] font-bold text-amber-800">አዲስ ተጨማሪ</p><p id="addon-add-total" class="text-sm font-black text-amber-900">+0 ETB</p></div>
+        <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-200"><p class="text-[10px] font-bold text-emerald-800">አዲስ ጠቅላላ</p><p id="addon-new-total" class="text-sm font-black text-emerald-900">0 ETB</p></div>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1 space-y-4">
+        <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold text-amber-950">✍️ ያለ ሲስተም / ልዩ ተጨማሪ ዕቃ (ከሜኑ ውጭ)</h4>
+            <span class="text-[10px] font-bold text-amber-800">ስም፣ ዋጋ እና ብዛት</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <input id="addon-custom-name" type="text" placeholder="ምሳሌ፡ ተጨማሪ ዳቦ፣ ውሃ..." class="col-span-2 sm:col-span-3 h-10 rounded-xl px-3 bg-white border border-amber-200 text-xs font-bold" />
+            <input id="addon-custom-price" type="number" min="0" inputmode="numeric" placeholder="ዋጋ (ETB)" class="h-10 rounded-xl px-2.5 bg-white border border-amber-200 text-xs font-bold" />
+            <input id="addon-custom-qty" type="number" min="1" value="1" inputmode="numeric" placeholder="ብዛት" class="h-10 rounded-xl px-2.5 bg-white border border-amber-200 text-xs font-bold text-center" />
+            <select id="addon-custom-cat" class="col-span-2 sm:col-span-1 h-10 rounded-xl px-2 bg-white border border-amber-200 text-xs font-bold">
+              <option value="extra">ሌላ</option>
+              <option value="food">ምግብ</option>
+              <option value="drink">መጠጥ</option>
+            </select>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="addCustomExtraItem()" class="h-9 px-3.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">+ ወደ ተጨማሪው ዝርዝር ጨምር</button>
+          </div>
+          <div id="addon-custom-list" class="space-y-1.5"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold text-luka-950">🍽️ ከሜኑ ተጨማሪ ምረጥ</h4>
+            <input id="addon-search" type="search" oninput="addonQuery=this.value;renderTableAddonModal()" placeholder="ምግብ / መጠጥ ፈልግ…" class="w-full sm:w-56 h-9 rounded-xl px-3 bg-luka-50 border border-slate-200 text-xs font-bold" />
+          </div>
+          <div id="addon-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="bg-luka-50 rounded-2xl p-3 space-y-2 border border-slate-200/70">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="addon-by-input" type="text" placeholder="የመዘገበው ሰው ስም (አማራጭ)" class="h-10 rounded-xl px-3 bg-white border border-slate-200 text-xs font-bold" />
+            <input id="addon-note-input" type="text" placeholder="ማስታወሻ (ምሳሌ፡ በስልክ/በአፍ የታዘዘ)" class="h-10 rounded-xl px-3 bg-white border border-slate-200 text-xs font-bold" />
+          </div>
+          <label class="flex items-start gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input id="addon-send-kds" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-[#8c6130]" />
+            <span>ወደ ኪችን / ባሪስታ ይላክ <span class="font-normal text-slate-500">(አስቀድሞ ለደንበኛው ከተሰጠ ወይም ያለ ሲስተም ክፍያ ከሆነ ምልክቱን ያንሱ — ሂሳቡ ላይ ብቻ ይደመራል)</span></span>
+          </label>
+        </div>
+
+        <div id="addon-selected-summary" class="space-y-1"></div>
+      </div>
+      <div class="p-4 bg-white border-t border-slate-200 flex gap-2">
+        <button type="button" onclick="toggleModal('modal-table-addon', false)" class="px-4 h-12 rounded-xl bg-luka-100 text-xs font-extrabold">ዝጋ</button>
+        <button type="button" onclick="submitTableAddon()" class="flex-1 h-12 brand-gradient text-luka-300 font-extrabold px-4 rounded-xl text-sm flex items-center justify-between gap-2">
+          <span>✓ ተጨማሪውን መዝግብና ሂሳቡን ደምር</span>
+          <span id="addon-btn-total" class="bg-white/15 px-2.5 py-1 rounded-lg text-xs shrink-0">+0 ETB</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -986,9 +1060,10 @@
       <div class="brand-gradient text-white p-4 flex items-center justify-between gap-2"><h3 id="daily-title" class="font-extrabold text-base">📊 ዕለታዊ መረጃ</h3><button onclick="toggleModal('modal-daily', false)" class="w-9 h-9 rounded-full bg-white/10 font-bold">✕</button></div>
       <div class="px-4 pt-3 flex flex-wrap items-center gap-2"><label class="text-xs font-extrabold">📅 ቀን</label><input id="daily-date" type="date" onchange="renderDaily()" class="h-11 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold" /></div>
       <div id="daily-body" class="p-4 overflow-y-auto flex-1 space-y-4"></div>
-      <div class="p-4 bg-luka-50 border-t grid grid-cols-2 gap-2">
-        <button onclick="downloadDaily('csv')" class="h-12 rounded-xl bg-emerald-700 text-white font-extrabold text-sm">⬇️ Excel (CSV)</button>
-        <button onclick="downloadDaily('doc')" class="h-12 rounded-xl brand-gradient text-luka-300 font-extrabold text-sm">⬇️ Word</button>
+      <div class="p-4 bg-luka-50 border-t grid grid-cols-3 gap-2">
+        <button onclick="downloadDaily('csv')" class="h-12 rounded-xl bg-emerald-700 text-white font-extrabold text-xs sm:text-sm">⬇️ Excel</button>
+        <button onclick="downloadDaily('doc')" class="h-12 rounded-xl brand-gradient text-luka-300 font-extrabold text-xs sm:text-sm">⬇️ Word</button>
+        <button onclick="downloadDaily('print')" class="h-12 rounded-xl bg-white border border-slate-200 font-extrabold text-xs sm:text-sm">🖨️ አትም</button>
       </div>
     </div>
   </div>
@@ -2745,9 +2820,9 @@ function renderCashierOrders() {
     return `<div class="rounded-2xl p-3.5 border ${o.status === 'paid' ? 'bg-emerald-50/60 border-emerald-200' : 'bg-luka-50 border-slate-200'} text-xs space-y-2">
       <div class="flex justify-between items-center"><p class="font-extrabold text-sm text-luka-950">${tblLabel(o.table)} · ${o.id}</p><span class="font-bold text-slate-500">${o.source} · ${o.createdAt} ${isOpen(o) ? timerHtml(o.createdTs, stationLimit('kitchen')) : ''}</span></div>
       ${o.items.map(i => `<div class="flex justify-between"><span>${i.qty}x ${escHtml(i.am)}</span>${st(i)}</div>`).join('')}
-      <div class="flex justify-between items-center border-t pt-2 font-extrabold">
+      <div class="flex justify-between items-center border-t pt-2 font-extrabold gap-2">
         <span>${calculateOrderTotals(o).combinedTotal} ETB</span>
-        ${o.status === 'paid' ? `<span class="text-emerald-800">✓ ተከፍሏል · ${escHtml(o.paidBy || '')}</span>` : `<button onclick="openPayModal('${o.id}')" class="brand-gradient text-luka-300 px-3 py-1.5 rounded-lg">ክፍያ ዝጋ</button>`}
+        ${o.status === 'paid' ? `<span class="text-emerald-800">✓ ተከፍሏል · ${escHtml(o.paidBy || '')}</span>` : `<div class="flex items-center gap-1.5"><button onclick="openTableAddonModal('${o.id}','cashier')" class="bg-amber-100 border border-amber-300 text-amber-950 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold">+ ተጨማሪ</button><button onclick="openPayModal('${o.id}')" class="brand-gradient text-luka-300 px-3 py-1.5 rounded-lg">ክፍያ ዝጋ</button></div>`}
       </div></div>`;
   }).join('');
 }
@@ -2778,9 +2853,12 @@ function renderCashierView() {
   const openOrders = active.filter(o => !Number(o.table));
   document.getElementById('cashier-open-orders-card').classList.toggle('hidden', openOrders.length === 0);
   document.getElementById('cashier-open-orders-list').innerHTML = openOrders.map(o => `
-    <div class="bg-luka-50 rounded-2xl p-3.5 flex items-center justify-between gap-2">
-      <div><p class="font-extrabold text-sm">${escHtml(o.table)} • ${o.id}</p><p class="text-xs text-slate-600">${o.items.map(i => `${i.qty}x ${escHtml(i.am)}`).join(', ')}</p></div>
-      <button onclick="openPayModal('${o.id}')" class="brand-gradient text-luka-300 text-xs font-extrabold px-3 py-2 rounded-xl">${calculateOrderTotals(o).combinedTotal} ETB ዝጋ</button></div>`).join('');
+    <div class="bg-luka-50 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0 flex-1"><p class="font-extrabold text-sm">${escHtml(tblLabel(o.table))} • ${o.id}</p><p class="text-xs text-slate-600">${o.items.map(i => `${i.qty}x ${escHtml(i.am)}`).join(', ')}</p></div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openTableAddonModal('${o.id}','cashier')" class="bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold px-2.5 py-2 rounded-xl">+ ተጨማሪ</button>
+        <button onclick="openPayModal('${o.id}')" class="brand-gradient text-luka-300 text-xs font-extrabold px-3 py-2 rounded-xl">${calculateOrderTotals(o).combinedTotal} ETB ዝጋ</button>
+      </div></div>`).join('');
 
   ['customer', 'kitchen', 'barista', 'waiter', 'rating'].forEach(ch => {
     const list = sharedState.alerts.filter(a => a.channel === ch);
@@ -2889,7 +2967,7 @@ function renderTableLockStrip(elId, inputId) {
   inp.classList.toggle('bg-red-50', !!locked);
   const taken = CAFE_TABLES.filter(t => !!getActiveTableOrder(t.id)).map(t => t.id);
   const msg = locked
-    ? `<p class="text-xs font-extrabold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">🔒 ጠረጴዛ #${tbl} ተይዟል (${calculateOrderTotals(locked).combinedTotal} ETB) — ክፍያ እስኪፈጸም ቁልፍ ነው!${inputId === 'walkin-table-input' ? ` <button type="button" onclick="openCashierTableModal(${tbl})" class="underline ml-1">ትዕዛዙን ክፈት</button>` : ''}</p>`
+    ? `<div class="text-xs font-extrabold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2"><span>🔒 ጠረጴዛ #${tbl} ተይዟል (${calculateOrderTotals(locked).combinedTotal} ETB) — ክፍያ እስኪፈጸም ቁልፍ ነው!</span><span class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="openTableAddonModal('${locked.id}','${inputId === 'walkin-table-input' ? 'cashier' : 'waiter'}')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-extrabold text-[11px]">+ ተጨማሪ መዝግብ</button>${inputId === 'walkin-table-input' ? `<button type="button" onclick="openCashierTableModal(${tbl})" class="px-2.5 py-1 rounded-lg bg-white border border-red-200 text-red-700 font-extrabold text-[11px]">ትዕዛዙን ክፈት</button>` : ''}</span></div>`
     : (taken.length ? `<p class="text-[11px] font-bold text-slate-600 flex flex-wrap items-center gap-1"><span>🔒 የተያዙ (ቁልፍ):</span>${taken.map(n => `<span class="px-2 py-0.5 rounded-lg bg-luka-950 text-luka-300 font-extrabold text-[10px]">#${n}</span>`).join('')}</p>` : `<p class="text-[11px] font-bold text-emerald-700">ሁሉም 20 ጠረጴዛዎች ነጻ ናቸው</p>`);
   el.innerHTML = msg;
 }
@@ -2906,8 +2984,8 @@ function submitWalkinOrder() {
     const existing = getActiveTableOrder(tbl);
     if (existing) {
       updatePosTableStatus();
-      showToast(`ጠረጴዛ #${tbl} ተይዟል — ክፍያ እስኪፈጸም ቁልፍ ነው!`);
-      openCashierTableModal(tbl);
+      showToast(`ጠረጴዛ #${tbl} ተይዟል — ተጨማሪ ዕቃዎችዎን ወደዚህ ትዕዛዝ ይጨምሩ!`);
+      openTableAddonModal(existing.id, 'cashier', walkinCart);
       return;
     }
   }
@@ -2917,6 +2995,192 @@ function submitWalkinOrder() {
   pushAlert('customer', `${tblLabel(tbl)}: Walk-in POS ትዕዛዝ (${total} ETB)`);
   walkinCart = {}; document.getElementById('walkin-table-input').value = '';
   pushStateToFirebase(); renderAllViews(); showToast('Walk-in POS ትዕዛዝ ተልኳል!');
+}
+
+let addonOrderId = null, addonRole = 'cashier', addonCart = {}, addonCustomItems = [], addonQuery = '', delExtraPending = null;
+function openTableAddonModal(orderId, role = 'cashier', preloadCart = null) {
+  const ord = sharedState.orders.find(o => o.id === orderId);
+  if (!ord || !isOpen(ord)) { showToast('ክፍት ትዕዛዝ አልተገኘም'); return; }
+  addonOrderId = ord.id;
+  addonRole = role === 'waiter' ? 'waiter' : 'cashier';
+  addonCart = {};
+  if (preloadCart && typeof preloadCart === 'object') {
+    Object.entries(preloadCart).forEach(([id, q]) => {
+      if (q > 0 && sharedState.menu.some(m => m.id === id)) addonCart[id] = Number(q);
+    });
+  }
+  addonCustomItems = [];
+  addonQuery = '';
+  const searchEl = document.getElementById('addon-search');
+  if (searchEl) searchEl.value = '';
+  const cname = document.getElementById('addon-custom-name'), cprice = document.getElementById('addon-custom-price'), cqty = document.getElementById('addon-custom-qty'), ccat = document.getElementById('addon-custom-cat');
+  if (cname) cname.value = '';
+  if (cprice) cprice.value = '';
+  if (cqty) cqty.value = '1';
+  if (ccat) ccat.value = 'extra';
+  const noteEl = document.getElementById('addon-note-input');
+  if (noteEl) noteEl.value = '';
+  const byEl = document.getElementById('addon-by-input');
+  if (byEl) {
+    try { byEl.value = addonRole === 'waiter' ? (localStorage.getItem('luka_last_waiter') || '') : (byEl.value || ''); } catch (e) {}
+  }
+  const kdsEl = document.getElementById('addon-send-kds');
+  if (kdsEl) kdsEl.checked = true;
+  renderTableAddonModal();
+  toggleModal('modal-table-addon', true);
+}
+function setAddonQty(id, delta) {
+  const next = Math.max(0, (addonCart[id] || 0) + delta);
+  if (next === 0) delete addonCart[id]; else addonCart[id] = next;
+  renderTableAddonModal();
+}
+function addCustomExtraItem() {
+  const name = (document.getElementById('addon-custom-name')?.value || '').trim();
+  const price = Number(document.getElementById('addon-custom-price')?.value || 0);
+  const qty = Math.max(1, parseInt(document.getElementById('addon-custom-qty')?.value || '1', 10) || 1);
+  const cat = document.getElementById('addon-custom-cat')?.value || 'extra';
+  if (!name) { showToast('የተጨማሪውን ስም ያስገቡ'); return; }
+  if (!Number.isFinite(price) || price <= 0) { showToast('ትክክለኛ ዋጋ (ETB) ያስገቡ'); return; }
+  addonCustomItems.push({ am: name, en: name, price: Math.round(price * 100) / 100, qty, cat });
+  document.getElementById('addon-custom-name').value = '';
+  document.getElementById('addon-custom-price').value = '';
+  document.getElementById('addon-custom-qty').value = '1';
+  renderTableAddonModal();
+}
+function removeCustomExtraItem(idx) {
+  addonCustomItems.splice(idx, 1);
+  renderTableAddonModal();
+}
+function renderTableAddonModal() {
+  const ord = sharedState.orders.find(o => o.id === addonOrderId);
+  if (!ord) return;
+  const curTot = calculateOrderTotals(ord).combinedTotal;
+  const menuEntries = Object.entries(addonCart).filter(([, q]) => q > 0);
+  const menuAdd = menuEntries.reduce((s, [id, q]) => s + priceOf(id) * q, 0);
+  const customAdd = addonCustomItems.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+  const addTot = menuAdd + customAdd;
+
+  document.getElementById('addon-modal-title').textContent = `+ ተጨማሪ መመዝገቢያ — ${tblLabel(ord.table)}`;
+  document.getElementById('addon-modal-sub').textContent = `ትዕዛዝ: ${ord.id} · በ${addonRole === 'waiter' ? 'አስተናጋጅ' : 'ካሸር'} የሚመዘገብ (ሂሳቡ ላይ በቀጥታ ይደመራል)`;
+  document.getElementById('addon-cur-total').textContent = `${curTot.toLocaleString()} ETB`;
+  document.getElementById('addon-add-total').textContent = `+${addTot.toLocaleString()} ETB`;
+  document.getElementById('addon-new-total').textContent = `${(curTot + addTot).toLocaleString()} ETB`;
+  document.getElementById('addon-btn-total').textContent = `+${addTot.toLocaleString()} ETB`;
+
+  const cList = document.getElementById('addon-custom-list');
+  if (cList) {
+    cList.innerHTML = addonCustomItems.map((i, idx) => `
+      <div class="flex items-center justify-between gap-2 bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs font-bold">
+        <span>${i.qty}x ${escHtml(i.am)} <span class="text-[10px] text-amber-700">(${i.cat === 'food' ? 'ምግብ' : i.cat === 'drink' ? 'መጠጥ' : 'ያለ ሲስተም'})</span></span>
+        <span class="flex items-center gap-2"><strong>${(i.price * i.qty).toLocaleString()} ETB</strong><button type="button" onclick="removeCustomExtraItem(${idx})" class="w-6 h-6 rounded-lg bg-red-50 text-red-600 font-black">×</button></span>
+      </div>`).join('');
+  }
+
+  const q = (addonQuery || '').trim().toLowerCase();
+  const grid = document.getElementById('addon-menu-grid');
+  if (grid) {
+    const items = getEffectiveMenuItems(false).filter(m => !q || (m.am + ' ' + m.en).toLowerCase().includes(q));
+    grid.innerHTML = items.length === 0 ? '<p class="text-xs text-slate-500 col-span-2 py-3 text-center">ምርት አልተገኘም</p>' : items.map(m => {
+      const qty = addonCart[m.id] || 0;
+      return `<div class="rounded-xl px-3 py-2 border flex items-center justify-between gap-2 ${qty ? 'bg-amber-50 border-amber-300' : 'bg-luka-50 border-slate-200/70'}">
+        <div class="min-w-0"><p class="text-xs font-extrabold truncate">${escHtml(m.am)}</p><p class="text-[11px] text-slate-600 font-bold">${m.price} ETB</p></div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="setAddonQty('${m.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-black text-sm">−</button>
+          <span class="w-5 text-center text-xs font-black">${qty}</span>
+          <button type="button" onclick="setAddonQty('${m.id}', 1)" class="w-7 h-7 rounded-lg bg-luka-950 text-luka-300 font-black text-sm">+</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const sumEl = document.getElementById('addon-selected-summary');
+  if (sumEl) {
+    const chosen = [
+      ...menuEntries.map(([id, q]) => { const m = sharedState.menu.find(x => x.id === id); return `${q}x ${escHtml(m ? m.am : id)} (${priceOf(id) * q} ETB)`; }),
+      ...addonCustomItems.map(i => `${i.qty}x ${escHtml(i.am)} (${i.price * i.qty} ETB)`)
+    ];
+    sumEl.innerHTML = chosen.length ? `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] font-bold text-emerald-950">የተመረጡ ተጨማሪዎች: ${chosen.join(' · ')}</div>` : '';
+  }
+}
+function submitTableAddon() {
+  const ord = sharedState.orders.find(o => o.id === addonOrderId);
+  if (!ord || !isOpen(ord)) { showToast('ትዕዛዙ ተዘግቷል ወይም አልተገኘም'); toggleModal('modal-table-addon', false); return; }
+  const pendName = (document.getElementById('addon-custom-name')?.value || '').trim();
+  const pendPrice = Number(document.getElementById('addon-custom-price')?.value || 0);
+  if (pendName && Number.isFinite(pendPrice) && pendPrice > 0) addCustomExtraItem();
+  const menuEntries = Object.entries(addonCart).filter(([, q]) => q > 0);
+  if (!menuEntries.length && !addonCustomItems.length) { showToast('እባክዎ ቢያንስ አንድ ተጨማሪ ዕቃ ይምረጡ ወይም ያስገቡ'); return; }
+
+  const roleLabel = addonRole === 'waiter' ? 'አስተናጋጅ' : 'ካሸር';
+  const byName = (document.getElementById('addon-by-input')?.value || '').trim() || roleLabel;
+  const note = (document.getElementById('addon-note-input')?.value || '').trim();
+  const sendToKds = !!document.getElementById('addon-send-kds')?.checked;
+  const ts = Date.now(), tm = nowTime();
+
+  const newItems = [
+    ...menuEntries.map(([id, q]) => {
+      const m = sharedState.menu.find(x => x.id === id);
+      const bypass = !sendToKds;
+      return {
+        uid: `ext_${addonRole}_${id}_${ts}_${Math.random().toString(36).slice(2, 5)}`,
+        id, am: m.am, en: m.en, cat: m.cat, price: priceOf(id), qty: q,
+        ready: bypass, served: bypass,
+        ...(bypass ? { readyAt: tm, readyTs: ts, servedAt: tm, servedTs: ts, servedBy: byName } : {}),
+        isExtra: true, extraSource: addonRole, extraBy: byName, extraAt: tm, offSystem: bypass, ts
+      };
+    }),
+    ...addonCustomItems.map((c, idx) => {
+      const bypass = !sendToKds || c.cat === 'extra';
+      return {
+        uid: `ext_custom_${ts}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+        id: `extra_${ts}_${idx}`, am: c.am, en: c.en || c.am, cat: c.cat || 'extra', price: Number(c.price), qty: Number(c.qty),
+        ready: bypass, served: bypass,
+        ...(bypass ? { readyAt: tm, readyTs: ts, servedAt: tm, servedTs: ts, servedBy: byName } : {}),
+        isExtra: true, isCustom: true, extraSource: addonRole, extraBy: byName, extraAt: tm, offSystem: true, ts
+      };
+    })
+  ];
+
+  const addedTotal = newItems.reduce((s, i) => s + i.price * i.qty, 0);
+  ord.items = [...(ord.items || []), ...newItems];
+  if (note) ord.note = ord.note ? `${ord.note} | ተጨማሪ (${byName}): ${note}` : `ተጨማሪ (${byName}): ${note}`;
+  ord.total = calculateOrderTotals(ord).confirmedTotal;
+  if (addonRole === 'waiter') {
+    if (byName !== roleLabel) { try { localStorage.setItem('luka_last_waiter', byName); } catch (e) {} }
+    if (Object.keys(wCart).length && Object.entries(addonCart).every(([id, q]) => wCart[id] === q)) {
+      wCart = {};
+      const wt = document.getElementById('w-table');
+      if (wt && Number(wt.value) === Number(ord.table)) wt.value = '';
+    }
+  } else {
+    if (Object.keys(walkinCart).length && Object.entries(addonCart).every(([id, q]) => walkinCart[id] === q)) {
+      walkinCart = {};
+      const pt = document.getElementById('walkin-table-input');
+      if (pt && Number(pt.value) === Number(ord.table)) pt.value = '';
+    }
+  }
+
+  pushAlert('customer', `${tblLabel(ord.table)}: ተጨማሪ (+${addedTotal} ETB) በ${byName} ተመዝግቧል — ${newItems.map(i => `${i.qty}x ${i.am}`).join(', ')}`);
+  if (addonRole === 'waiter') pushAlert('waiter', `${tblLabel(ord.table)}: ተጨማሪ (+${addedTotal} ETB) በ${byName}`);
+  addonCart = {}; addonCustomItems = [];
+  toggleModal('modal-table-addon', false);
+  pushStateToFirebase();
+  renderAllViews();
+  if (activeModalTableNum && Number(ord.table) === Number(activeModalTableNum)) openCashierTableModal(activeModalTableNum);
+  showToast(`✓ +${addedTotal.toLocaleString()} ETB ተደምሯል! አዲስ ጠቅላላ: ${calculateOrderTotals(ord).combinedTotal.toLocaleString()} ETB`);
+}
+function removeExtraItemFromOrder(orderId, uid) {
+  if (delExtraPending !== uid) { delExtraPending = uid; const o = sharedState.orders.find(x => x.id === orderId); if (o && Number(o.table)) openCashierTableModal(o.table); showToast('⚠️ ለማስወገድ ድጋሚ ይጫኑ'); return; }
+  const ord = sharedState.orders.find(o => o.id === orderId);
+  if (!ord || !isOpen(ord)) { delExtraPending = null; return; }
+  const item = (ord.items || []).find(i => i.uid === uid);
+  ord.items = (ord.items || []).filter(i => i.uid !== uid);
+  ord.total = calculateOrderTotals(ord).confirmedTotal;
+  delExtraPending = null;
+  pushStateToFirebase();
+  renderAllViews();
+  if (Number(ord.table)) openCashierTableModal(ord.table);
+  showToast(item ? `${item.am} ተወግዷል — አዲስ ጠቅላላ: ${ord.total} ETB` : 'ዕቃው ተወግዷል');
 }
 
 function openCashierTableModal(tableNum) {
@@ -2929,10 +3193,14 @@ function openCashierTableModal(tableNum) {
     body.innerHTML = `
       ${(ord.pendingItems || []).length ? `<div class="bg-amber-50 p-3.5 rounded-2xl space-y-2"><p class="text-xs font-extrabold text-amber-900">ተጨማሪ ትዕዛዝ (+${totals.pendingTotal} ETB): ${ord.pendingItems.map(i => `${i.qty}x ${escHtml(i.am)}`).join(', ')}</p><button onclick="approveTableAddon('${ord.id}')" class="w-full bg-amber-600 text-white font-extrabold py-2 rounded-xl text-xs">✓ ተጨማሪውን አጽድቅ</button></div>` : ''}
       <div class="bg-luka-50 p-4 rounded-2xl space-y-1.5 text-sm">
-        ${ord.items.map(i => `<div class="flex justify-between"><span>${i.qty}x ${escHtml(i.am)} ${i.served ? `<span class="text-[11px] text-emerald-700 font-bold">✓ ${escHtml(i.servedBy || '')}</span>` : ''}</span><strong>${i.price * i.qty} ETB</strong></div>`).join('')}
+        ${ord.items.map(i => `<div class="flex justify-between items-start gap-2"><span>${i.qty}x ${escHtml(i.am)} ${i.isExtra ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">ተጨማሪ${i.extraBy ? ' · ' + escHtml(i.extraBy) : ''}</span>` : ''} ${i.served ? `<span class="text-[11px] text-emerald-700 font-bold">✓ ${escHtml(i.servedBy || '')}</span>` : ''}</span><span class="flex items-center gap-1.5 shrink-0"><strong>${i.price * i.qty} ETB</strong>${i.isExtra && ord.items.length > 1 ? `<button type="button" onclick="removeExtraItemFromOrder('${ord.id}','${i.uid}')" title="ተጨማሪውን አስወግድ" class="px-1.5 py-0.5 rounded text-[10px] font-black ${delExtraPending === i.uid ? 'bg-red-600 text-white' : 'bg-white border border-red-200 text-red-600'}">${delExtraPending === i.uid ? 'አጥፋ?' : '×'}</button>` : ''}</span></div>`).join('')}
+        ${ord.note ? `<p class="text-[11px] text-slate-500 border-t pt-1.5">ማስታወሻ: ${escHtml(ord.note)}</p>` : ''}
         <div class="flex justify-between font-extrabold border-t pt-2"><span>ጠቅላላ:</span><span>${totals.combinedTotal} ETB</span></div>
       </div>
-      <button onclick="openPayModal('${ord.id}')" class="w-full brand-gradient text-luka-300 font-extrabold py-3.5 rounded-xl text-sm">ክፍያ ዝጋና ደረሰኝ አውጣ</button>`;
+      <div class="space-y-2">
+        <button onclick="openTableAddonModal('${ord.id}','cashier')" class="w-full brand-gradient-gold text-luka-950 font-extrabold py-3 rounded-xl text-sm">+ ተጨማሪ መዝግብ (Add-on / ያለ ሲስተም)</button>
+        <button onclick="openPayModal('${ord.id}')" class="w-full brand-gradient text-luka-300 font-extrabold py-3.5 rounded-xl text-sm">ክፍያ ዝጋና ደረሰኝ አውጣ</button>
+      </div>`;
   }
   toggleModal('modal-table-detail', true);
 }
@@ -3032,6 +3300,22 @@ function cancelTakeawayByWaiter(id) {
 }
 function renderWaiter() {
   updateWaiterTableStatus();
+  const occTables = sharedState.orders.filter(o => isOpen(o) && Number(o.table)).sort((a, b) => Number(a.table) - Number(b.table));
+  const occWrap = document.getElementById('w-occupied-wrap'), occEl = document.getElementById('w-occupied-tables');
+  if (occWrap && occEl) {
+    occWrap.classList.toggle('hidden', occTables.length === 0);
+    occEl.innerHTML = occTables.map(o => `
+      <div class="bg-luka-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2">
+        <div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-xs text-luka-950">🔒 ጠረጴዛ #${o.table}</span>
+            <span class="text-[11px] font-black text-emerald-800">${calculateOrderTotals(o).combinedTotal} ETB</span>
+          </div>
+          <p class="text-[10px] text-slate-600 truncate mt-0.5">${o.items.length} ዕቃ · ${escHtml(o.id)}</p>
+        </div>
+        <button type="button" onclick="openTableAddonModal('${o.id}','waiter')" class="w-full h-8 rounded-lg bg-amber-600 text-white text-[11px] font-extrabold">+ ተጨማሪ መዝግብ</button>
+      </div>`).join('');
+  }
   const pendTaw = sharedState.orders.filter(o => isOpen(o) && o.waiterApproved === false);
   const tawWrap = document.getElementById('w-takeaway-wrap'), tawEl = document.getElementById('w-takeaway-pending');
   if (tawWrap && tawEl) {
@@ -3134,7 +3418,8 @@ function wSend() {
     const existing = getActiveTableOrder(tbl);
     if (existing) {
       updateWaiterTableStatus();
-      showToast(`ጠረጴዛ #${tbl} ተይዟል (${calculateOrderTotals(existing).combinedTotal} ETB) — ክፍያ እስኪፈጸም ቁልፍ ነው!`);
+      showToast(`ጠረጴዛ #${tbl} ተይዟል (${calculateOrderTotals(existing).combinedTotal} ETB) — ተጨማሪውን ወደዚህ ወንበር ይመዝግቡ!`);
+      openTableAddonModal(existing.id, 'waiter', wCart);
       return;
     }
   }
@@ -4707,6 +4992,200 @@ function renderDaily() {
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${r.summary.map(([l, v]) => `<div class="bg-luka-50 rounded-2xl p-3"><p class="text-[11px] font-bold text-slate-500">${l}</p><p class="text-base font-black text-luka-950">${v}</p></div>`).join('')}</div>
     ${r.tables.map(t => `<div><h4 class="text-sm font-extrabold text-luka-950 mb-1.5">${t.title}</h4>${t.rows.length ? `<div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-xs"><thead class="bg-luka-950 text-luka-300"><tr>${t.head.map(h => `<th class="p-2 text-left whitespace-nowrap">${h}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-200">${t.rows.map(row => `<tr>${row.map(c => `<td class="p-2 whitespace-nowrap">${escHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500">ምንም የለም</p>'}</div>`).join('')}`;
 }
+function wordClean(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+function isWordNumericCell(v, header) {
+  if (typeof v === 'number') return true;
+  const s = String(v == null ? '' : v).trim();
+  const h = String(header || '').toLowerCase();
+  if (/(etb|ብዛት|ደቂቃ|ድርሻ|ሽያጭ|ወጪ|ልዩነት|መነሻ|የተቆጠረ|ትዕዛዝ|ህዳግ|ካሽ|ዲጂታል)/.test(h)) return true;
+  return /^[+-]?[\d,]+(\.\d+)?\s*(ETB|%|ደቂቃ)?$/.test(s);
+}
+function formatWordCell(v) {
+  if (typeof v === 'number') return v.toLocaleString();
+  return escHtml(wordClean(v));
+}
+function buildLukaWordDoc({ title, subtitle = '', periodLabel = '', kpis = [], pnl = null, tables = [] }) {
+  const cleanTitle = escHtml(wordClean(title));
+  const cleanSub = escHtml(wordClean(subtitle || 'ሉካ ካፌ · Specialty Roast & Smart Cafe OS'));
+  const cleanPeriod = escHtml(wordClean(periodLabel));
+  const generated = new Date().toLocaleString();
+
+  // Balanced KPI grid table (4 columns per row for crisp Word layout)
+  const kpiCols = kpis.length <= 6 ? 3 : 4;
+  let kpiHtml = '';
+  if (kpis.length) {
+    const rows = [];
+    for (let i = 0; i < kpis.length; i += kpiCols) {
+      const slice = kpis.slice(i, i + kpiCols);
+      while (slice.length < kpiCols) slice.push(null);
+      rows.push(`<tr>${slice.map(k => {
+        if (!k) return `<td style="width:${Math.floor(100 / kpiCols)}%;border:none;padding:3pt;">&nbsp;</td>`;
+        const label = escHtml(wordClean(k[0]));
+        const value = escHtml(wordClean(k[1]));
+        return `<td style="width:${Math.floor(100 / kpiCols)}%;padding:3pt;border:none;vertical-align:top;">
+          <table style="width:100%;border-collapse:collapse;background:#FAF6F0;border:0.75pt solid #E5D7C3;border-top:2.5pt solid #C89655;">
+            <tr><td style="padding:6pt 8pt 2pt 8pt;font-size:7.5pt;color:#64748B;font-weight:bold;border:none;">${label}</td></tr>
+            <tr><td style="padding:0 8pt 7pt 8pt;font-size:11.5pt;color:#0F172A;font-weight:bold;border:none;">${value}</td></tr>
+          </table>
+        </td>`;
+      }).join('')}</tr>`);
+    }
+    kpiHtml = `<table style="width:100%;border-collapse:collapse;margin:8pt 0 12pt 0;">${rows.join('')}</table>`;
+  }
+
+  // Optional Profit & Loss executive table
+  let pnlHtml = '';
+  if (pnl && pnl.length) {
+    pnlHtml = `
+      <div style="margin:10pt 0 4pt 0;page-break-after:avoid;">
+        <table style="width:100%;border-collapse:collapse;background:#FAF6F0;border-left:4pt solid #C89655;border-bottom:0.75pt solid #E5D7C3;">
+          <tr><td style="padding:5pt 9pt;font-size:10.5pt;font-weight:bold;color:#0F172A;border:none;">ትርፍ እና ኪሳራ ማጠቃለያ (Profit &amp; Loss)</td></tr>
+        </table>
+      </div>
+      <table class="data-tbl" style="width:100%;border-collapse:collapse;margin-bottom:14pt;">
+        <thead>
+          <tr>
+            <th style="background:#111827;color:#E6B878;font-size:8.5pt;font-weight:bold;text-align:left;padding:6pt 8pt;border:0.5pt solid #111827;">ዝርዝር</th>
+            <th style="background:#111827;color:#E6B878;font-size:8.5pt;font-weight:bold;text-align:right;padding:6pt 8pt;border:0.5pt solid #111827;width:32%;">መጠን (ETB / %)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pnl.map(([label, val, kind], idx) => {
+            const isTotal = kind === 'total';
+            const isInfo = kind === 'info';
+            const bg = isTotal ? '#F1E8DA' : (idx % 2 === 1 ? '#FAF8F5' : '#FFFFFF');
+            const color = typeof val === 'number' && val < 0 ? '#B91C1C' : (isTotal ? '#047857' : (isInfo ? '#475569' : '#111827'));
+            const topB = isTotal ? '1.5pt solid #111827' : '0.5pt solid #D6D3D1';
+            const botB = isTotal ? '1.5pt solid #111827' : '0.5pt solid #D6D3D1';
+            const formatted = typeof val === 'number' ? `${val.toLocaleString()} ETB` : escHtml(wordClean(val));
+            return `<tr style="background:${bg};page-break-inside:avoid;">
+              <td style="padding:${isTotal ? '7pt 8pt' : '5pt 8pt'};border-top:${topB};border-bottom:${botB};border-left:0.5pt solid #D6D3D1;border-right:0.5pt solid #D6D3D1;font-size:${isTotal ? '9.5pt' : (isInfo ? '8.5pt' : '9pt')};font-weight:${isTotal ? 'bold' : (isInfo ? 'normal' : 'bold')};color:${isInfo ? '#475569' : '#111827'};">${escHtml(wordClean(label))}</td>
+              <td style="padding:${isTotal ? '7pt 8pt' : '5pt 8pt'};border-top:${topB};border-bottom:${botB};border-left:0.5pt solid #D6D3D1;border-right:0.5pt solid #D6D3D1;font-size:${isTotal ? '10pt' : (isInfo ? '8.5pt' : '9pt')};font-weight:bold;text-align:right;color:${color};">${formatted}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  // Clean data tables
+  const tablesHtml = tables.map(t => {
+    const titleTxt = escHtml(wordClean(t.title || t.t || ''));
+    const head = t.head || t.h || [];
+    const rows = t.rows || t.r || [];
+    const aligns = head.map((h, ci) => {
+      const sample = rows.find(r => r[ci] != null && r[ci] !== '' && r[ci] !== '—');
+      return isWordNumericCell(sample ? sample[ci] : '', h) ? 'right' : 'left';
+    });
+    const bodyHtml = rows.length
+      ? rows.map((row, rIdx) => `
+        <tr style="background:${rIdx % 2 === 1 ? '#FAF8F5' : '#FFFFFF'};page-break-inside:avoid;">
+          ${row.map((c, ci) => `<td style="padding:5pt 7pt;border:0.5pt solid #D6D3D1;font-size:8.5pt;color:#111827;text-align:${aligns[ci]};vertical-align:top;">${formatWordCell(c)}</td>`).join('')}
+        </tr>`).join('')
+      : `<tr><td colspan="${Math.max(1, head.length)}" style="padding:10pt 8pt;border:0.5pt solid #D6D3D1;font-size:8.5pt;color:#64748B;text-align:center;font-style:italic;">በዚህ ጊዜ ውስጥ ምንም መረጃ የለም</td></tr>`;
+    return `
+      <div style="margin:12pt 0 4pt 0;page-break-after:avoid;">
+        <table style="width:100%;border-collapse:collapse;background:#FAF6F0;border-left:4pt solid #C89655;border-bottom:0.75pt solid #E5D7C3;">
+          <tr>
+            <td style="padding:5pt 9pt;font-size:10pt;font-weight:bold;color:#0F172A;border:none;">${titleTxt}</td>
+            <td style="padding:5pt 9pt;font-size:8pt;font-weight:bold;color:#8C6130;text-align:right;border:none;">${rows.length} መዝገቦች</td>
+          </tr>
+        </table>
+      </div>
+      <table class="data-tbl" style="width:100%;border-collapse:collapse;margin-bottom:10pt;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+        <thead>
+          <tr>${head.map((h, ci) => `<th style="background:#111827;color:#E6B878;font-size:8.2pt;font-weight:bold;text-align:${aligns[ci]};padding:6pt 7pt;border:0.5pt solid #111827;">${escHtml(wordClean(h))}</th>`).join('')}</tr>
+        </thead>
+        <tbody>${bodyHtml}</tbody>
+      </table>`;
+  }).join('');
+
+  return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8" />
+  <title>${cleanTitle}</title>
+  <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+  <style>
+    @page WordSection1 { size: A4 portrait; margin: 1.4cm 1.3cm 1.4cm 1.3cm; mso-header-margin: 0.7cm; mso-footer-margin: 0.7cm; }
+    div.WordSection1 { page: WordSection1; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Ebrima', 'Nyala', 'Noto Sans Ethiopic', 'Abyssinica SIL', 'Kefa', 'Segoe UI', Arial, sans-serif;
+      color: #111827;
+      font-size: 9.5pt;
+      line-height: 1.42;
+      background: #FFFFFF;
+    }
+    table { border-collapse: collapse; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+    @media print {
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+<div class="WordSection1">
+  <table style="width:100%;border-collapse:collapse;background:#0F172A;border-bottom:3.5pt solid #C89655;margin-bottom:10pt;">
+    <tr>
+      <td style="padding:14pt 16pt;border:none;vertical-align:middle;">
+        <div style="font-size:8pt;letter-spacing:1.2pt;color:#E6B878;font-weight:bold;text-transform:uppercase;">LUKA COFFEE · ${cleanSub}</div>
+        <div style="font-size:16pt;color:#FFFFFF;font-weight:bold;margin-top:3pt;line-height:1.25;">${cleanTitle}</div>
+      </td>
+      <td style="padding:14pt 16pt;border:none;vertical-align:middle;text-align:right;width:36%;">
+        ${cleanPeriod ? `<div style="font-size:8.5pt;color:#FFFFFF;font-weight:bold;">ጊዜ: ${cleanPeriod}</div>` : ''}
+        <div style="font-size:7.5pt;color:#CBD5E1;margin-top:3pt;">የወጣበት: ${escHtml(generated)}</div>
+        <div style="font-size:7.5pt;color:#E6B878;font-weight:bold;margin-top:2pt;">ምንዛሬ: ETB (ብር)</div>
+      </td>
+    </tr>
+  </table>
+
+  ${kpiHtml}
+  ${pnlHtml}
+  ${tablesHtml}
+
+  <table style="width:100%;border-collapse:collapse;margin-top:18pt;border-top:1pt solid #CBD5E1;">
+    <tr>
+      <td style="padding:12pt 4pt 4pt 4pt;font-size:8.5pt;color:#334155;border:none;width:50%;">ያዘጋጀው ስምና ፊርማ: ___________________________</td>
+      <td style="padding:12pt 4pt 4pt 4pt;font-size:8.5pt;color:#334155;border:none;width:50%;text-align:right;">ያረጋገጠው ስምና ፊርማ: ___________________________</td>
+    </tr>
+    <tr>
+      <td colspan="2" style="padding:8pt 4pt 0 4pt;font-size:7.5pt;color:#64748B;text-align:center;border:none;">
+        ሉካ ካፌ (Luka Coffee) · Smart Cafe OS · ይፋዊ ሪፖርት · ${escHtml(generated)}
+      </td>
+    </tr>
+  </table>
+</div>
+</body>
+</html>`;
+}
+function downloadWordBlob(name, html, msg) {
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name + '.doc';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  showToast(msg || '⬇️ Word ፋይሉ ወርዷል');
+}
+function dailyWordHtml(r, key) {
+  return buildLukaWordDoc({
+    title: r.title,
+    subtitle: 'ዕለታዊ የስራ ሪፖርት',
+    periodLabel: key,
+    kpis: r.summary.map(([l, v]) => [l, v]),
+    tables: r.tables
+  });
+}
 function downloadDaily(fmt) {
   const key = document.getElementById('daily-date').value || todayKey(), r = buildDaily(dailyStation, key);
   const name = `Luka_${dailyStation}_${key}`;
@@ -4715,10 +5194,15 @@ function downloadDaily(fmt) {
     r.tables.forEach(t => rows.push([t.title], t.head, ...t.rows, []));
     csvDownload(name + '.csv', rows); return;
   }
-  const html = `<html><head><meta charset="utf-8"></head><body style="font-family:'Noto Sans Ethiopic',sans-serif"><h1>${r.title}</h1><table border="1" cellpadding="5">${r.summary.map(([l, v]) => `<tr><td>${l}</td><td><b>${v}</b></td></tr>`).join('')}</table>${r.tables.map(t => `<h2>${t.title}</h2><table border="1" cellpadding="4"><tr>${t.head.map(h => `<th>${h}</th>`).join('')}</tr>${t.rows.map(row => `<tr>${row.map(c => `<td>${escHtml(c)}</td>`).join('')}</tr>`).join('')}</table>`).join('')}</body></html>`;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' })); a.download = name + '.doc'; a.click();
-  showToast('⬇️ Word ፋይሉ ወርዷል');
+  const docHtml = dailyWordHtml(r, key);
+  if (fmt === 'print') {
+    const w = window.open('', '_blank');
+    if (!w) { showToast('⚠️ ፖፕአፕ ታግዷል — እባክዎ ይፍቀዱ'); return; }
+    w.document.write(docHtml.replace('</body>', '<script>window.print()<\/script></body>'));
+    w.document.close();
+    return;
+  }
+  downloadWordBlob(name, docHtml, '⬇️ Word ፋይሉ ወርዷል');
 }
 
 // ---- Live order timers + repeating late warnings
@@ -5284,11 +5768,14 @@ function renderReport() {
       <div class="px-3 pb-3">${t.r.length ? `<div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-xs"><thead class="bg-luka-950 text-luka-300"><tr>${t.h.map(x => `<th class="p-2 text-left whitespace-nowrap">${x}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-100">${t.r.map(row => `<tr>${row.map(c => `<td class="p-2 whitespace-nowrap">${typeof c === 'number' ? c.toLocaleString() : escHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500 px-1">በዚህ ጊዜ ውስጥ መረጃ የለም</p>'}</div></details>`).join('')}`;
 }
 function reportHtml(r) {
-  return `<html><head><meta charset="utf-8"><title>Luka Report</title><style>body{font-family:'Noto Sans Ethiopic',sans-serif;padding:16px}table{border-collapse:collapse;margin-bottom:14px}td,th{border:1px solid #999;padding:4px 8px;font-size:12px}th{background:#060911;color:#cf9e61}</style></head><body>
-    <h1>☕ LUKA COFFEE · ሉካ ካፌ — ሪፖርት</h1><p><b>${r.label}</b> · የወጣበት ${new Date().toLocaleString()}</p>
-    <table>${r.kpis.map(([e, l, v]) => `<tr><td>${e} ${l}</td><td><b>${v}</b></td></tr>`).join('')}</table>
-    <h2>📒 ትርፍ እና ኪሳራ</h2><table>${r.pnl.map(([l, v]) => `<tr><td>${l}</td><td><b>${typeof v === 'number' ? v.toLocaleString() + ' ETB' : v}</b></td></tr>`).join('')}</table>
-    ${r.tables.map(t => `<h2>${t.t}</h2><table><tr>${t.h.map(x => `<th>${x}</th>`).join('')}</tr>${t.r.map(row => `<tr>${row.map(c => `<td>${escHtml(c)}</td>`).join('')}</tr>`).join('')}</table>`).join('')}</body></html>`;
+  return buildLukaWordDoc({
+    title: 'የፋይናንስና ሽያጭ አጠቃላይ ሪፖርት',
+    subtitle: 'Specialty Roast & Smart Cafe OS',
+    periodLabel: r.label,
+    kpis: r.kpis.map(([e, l, v]) => [l, v]),
+    pnl: r.pnl,
+    tables: r.tables.map(t => ({ title: t.t, head: t.h, rows: t.r }))
+  });
 }
 function downloadReport(fmt) {
   const r = buildReport(), name = `Luka_Report_${dayKey(r.from)}_${dayKey(r.to)}`;
@@ -5297,13 +5784,12 @@ function downloadReport(fmt) {
     r.tables.forEach(t => rows.push([t.t], t.h, ...t.r, []));
     csvDownload(name + '.csv', rows); return;
   }
+  const docHtml = reportHtml(r);
   if (fmt === 'print') {
     const w = window.open('', '_blank'); if (!w) { showToast('⚠️ ፖፕአፕ ታግዷል — እባክዎ ይፍቀዱ'); return; }
-    w.document.write(reportHtml(r).replace('</body>', '<script>window.print()<\/script></body>')); w.document.close(); return;
+    w.document.write(docHtml.replace('</body>', '<script>window.print()<\/script></body>')); w.document.close(); return;
   }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff', reportHtml(r)], { type: 'application/msword' })); a.download = name + '.doc'; a.click();
-  showToast('⬇️ Word ሪፖርቱ ወርዷል');
+  downloadWordBlob(name, docHtml, '⬇️ Word ሪፖርቱ ወርዷል');
 }
 function downloadWordReport() { openReports(); }
 
