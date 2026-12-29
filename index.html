@@ -1269,15 +1269,15 @@ const HERO_SLIDES = [
   { id:'jebena-buna', menuId:'m1', chips:['m1','m8'], catFilter:'coffee', stage:'#060911', ink:'#f8f6f2', muted:'#dfd5c5', pill:'#e0b26f', fill:'#cf9e61', fillInk:'#060911', bottomTheme:'has-dark-bottom', fit:'cover', tone:'dark', fx:'none',
     tagAm:'የኢትዮጵያ ቅርስ · 01', tagEn:'ETHIOPIAN HERITAGE · 01', headAm:['የኢትዮጵያ','ጀበና ቡና'], headEn:['Ethiopian','Jebena Buna'],
     bodyAm:'ከይርጋጨፌ እና ሲዳማ የተመረጠ ትኩስ የተቆላ ቡና — ከጥቁር ጀበና በቀጥታ ወደ ሲኒ እየተቀዳ የሚወጣ መዓዛ።', bodyEn:'Freshly roasted Yirgacheffe & Sidama poured straight from a traditional black clay jebena into your sini.',
-    plate:'./src/assets/images/hero_jebena_pour_1798449464981.jpg', poster:'./src/assets/images/hero_jebena_pour_1798449464981.jpg', video:'./public/assets/aistudio/coffee_a241aca3.mp4' },
+    plate:'./src/assets/images/hero_jebena_pour_1798449464981.jpg', poster:'./src/assets/images/hero_jebena_pour_1798449464981.jpg', video:'./public/assets/aistudio/coffee_a241aca3.mp4?v=2' },
   { id:'machine-macchiato', menuId:'m2', chips:['m2','m3'], catFilter:'coffee', stage:'#07080d', ink:'#f8f6f2', muted:'#dfd5c5', pill:'#e0b26f', fill:'#cf9e61', fillInk:'#060911', bottomTheme:'has-dark-bottom', fit:'cover', tone:'dark', fx:'none',
     tagAm:'የባሪስታ ልዩ · 02', tagEn:'BARISTA SIGNATURE · 02', headAm:['የማሽን','ማኪያቶ'], headEn:['Machine','Macchiato'],
     bodyAm:'ትኩስ ድርብ ኤስፕሬሶ ከማሽን እየተቀዳ ከለስላሳ ወተት ጋር ሲዋሃድ — ለስላሳ አረፋና ወርቃማ ክሬማ።', bodyEn:'Double-shot espresso pouring hot into velvety steamed milk, swirling into crisp golden layers.',
-    plate:'./src/assets/images/hero_macchiato_pour_1798449466168.jpg', poster:'./src/assets/images/hero_macchiato_pour_1798449466168.jpg', video:'./public/assets/aistudio/machito_c129b6b1.mp4' },
+    plate:'./src/assets/images/hero_macchiato_pour_1798449466168.jpg', poster:'./src/assets/images/hero_macchiato_pour_1798449466168.jpg', video:'./public/assets/aistudio/machito_c129b6b1.mp4?v=2' },
   { id:'special-burger', menuId:'m29', chips:['m29','m30'], catFilter:'breakfast', stage:'#090807', ink:'#f8f6f2', muted:'#dfd5c5', pill:'#e0b26f', fill:'#cf9e61', fillInk:'#060911', bottomTheme:'has-dark-bottom', fit:'cover', tone:'dark', fx:'none',
     tagAm:'የሉካ ኪችን · 03', tagEn:'LUKA KITCHEN · 03', headAm:['ስፔሻል','በርገር'], headEn:['Special','Burger'],
     bodyAm:'በእሳት የተጠበሰ ድርብ የበሬ ስጋ፣ የቀለጠ አይብ፣ ትኩስ አትክልት እና ልዩ ሶስ ከጥርት ያለ ድንች ጋር።', bodyEn:'Double flame-seared beef patties draped in melted cheddar, toasted brioche, fresh greens, and crispy fries.',
-    plate:'./src/assets/images/hero_burger_melt_1798449466354.jpg', poster:'./src/assets/images/hero_burger_melt_1798449466354.jpg', video:'./public/assets/aistudio/burger_4764bb33.mp4' }
+    plate:'./src/assets/images/hero_burger_melt_1798449466354.jpg', poster:'./src/assets/images/hero_burger_melt_1798449466354.jpg', video:'./public/assets/aistudio/burger_4764bb33.mp4?v=2' }
 ];
 
 const DEFAULT_HERO = HERO_SLIDES.slice();
@@ -1682,6 +1682,7 @@ let reelPhaseTimer = null, heroScrollTicking = false;
 function initHeroSlider() {
   const host = document.getElementById('lkSlidesHost'), dashes = document.getElementById('lkDashesHost'), stage = document.getElementById('lkHeroStage');
   if (!host || !dashes) return;
+  heroPrefetchDone = false;
   HS = buildHeroSlides(); if (currentSlide >= HS.length) currentSlide = 0;
   heroSig = heroSignature();
   host.innerHTML = ''; dashes.innerHTML = '';
@@ -1706,7 +1707,7 @@ function initHeroSlider() {
       <div class="lk-art ${s.fit === 'cover' || hasReel ? 'cover' : ''} ${hasReel ? 'has-reel' : (s.fit === 'cover' && !s.video && s.fx !== 'none' ? 'ken' : '')} ${s.fx === 'shine' ? 'fx-shine' : ''}">
         ${s.plate ? `<img class="lk-frame-a" referrerpolicy="no-referrer" src="${s.plate}" alt="${alt}" />` : (s.video ? `<div style="position:absolute;inset:0;background:${s.stage}"></div>` : '<div style="position:absolute;inset:0;background:radial-gradient(900px 500px at 70% 20%,rgba(207,158,97,.28),transparent 60%),linear-gradient(160deg,#121826,#060911)"></div>')}
         ${hasReel ? `<img class="lk-frame-b" referrerpolicy="no-referrer" src="${s.plateB}" alt="${alt}" />` : ''}
-        ${s.video ? `<video src="${s.video}" data-orig-src="${s.video}" preload="${idx === currentSlide ? 'auto' : 'metadata'}" ${s.poster ? `poster="${s.poster}"` : ''} autoplay muted loop playsinline webkit-playsinline></video>` : ''}
+        ${s.video ? `<video src="${s.video}" data-orig-src="${s.video}" preload="auto" ${s.poster ? `poster="${s.poster}"` : ''} autoplay muted loop playsinline webkit-playsinline disablepictureinpicture></video>` : ''}
         ${motion}
       </div>
       <div class="lk-copy">
@@ -1723,8 +1724,8 @@ function initHeroSlider() {
     if (vid) {
       vid.muted = true;
       vid.defaultMuted = true;
-      vid.setAttribute('muted', '');
       vid.playsInline = true;
+      vid.setAttribute('muted', '');
       vid.setAttribute('playsinline', '');
       vid.setAttribute('webkit-playsinline', '');
       const markOn = () => {
@@ -1733,31 +1734,33 @@ function initHeroSlider() {
         vid.style.opacity = '1';
         const art = el.querySelector('.lk-art');
         if (art) art.classList.add('video-on');
-        if (idx === currentSlide) upgradeHeroVideoPreloads();
         if (idx === currentSlide && vid.duration && isFinite(vid.duration)) {
           const d = document.querySelectorAll('#lkDashesHost .lk-dash')[idx];
           if (d) { d.style.setProperty('--lk-dur', `${Math.max(4, vid.duration + 0.6)}s`); }
         }
       };
-      ['playing', 'loadeddata', 'canplay'].forEach(ev => vid.addEventListener(ev, markOn));
-      vid.addEventListener('ended', () => { if (idx === currentSlide) scheduleNextSlide(500); });
+      ['playing', 'loadeddata', 'canplay', 'timeupdate'].forEach(ev => vid.addEventListener(ev, ev === 'timeupdate' ? () => { if (vid.currentTime > 0.05) markOn(); } : markOn));
       vid.addEventListener('error', () => {
         const orig = vid.dataset.origSrc || vid.getAttribute('src') || '';
-        const errCode = vid.error ? vid.error.code : 0;
-        if (!vid.dataset.retried && errCode === 2) {
-          vid.dataset.retried = '1';
-          setTimeout(() => { if (vid.isConnected) { vid.src = orig; vid.load(); vid.play().catch(() => {}); } }, 1200);
+        const tries = Number(vid.dataset.tries || '0');
+        if (tries < 2) {
+          vid.dataset.tries = String(tries + 1);
+          setTimeout(() => {
+            if (!vid.isConnected) return;
+            vid.src = orig;
+            vid.load();
+            if (idx === currentSlide && currentTab === 'customer') vid.play().catch(() => {});
+          }, tries === 0 ? 1200 : 3500);
           return;
         }
         if (!vid.dataset.altTried && /^\.\/public\/assets\/aistudio\//i.test(orig)) {
           vid.dataset.altTried = '1';
           vid.src = orig.replace(/^\.\/public\//i, './');
           vid.load();
-          vid.play().catch(() => {});
+          if (idx === currentSlide && currentTab === 'customer') vid.play().catch(() => {});
           return;
         }
         vid.dataset.dead = '1';
-        vid.src = orig;
         vid.style.display = 'none';
       });
       if (vid.readyState >= 2) markOn();
@@ -1773,15 +1776,23 @@ function initHeroSlider() {
   });
   activateSlideMedia(currentSlide);
 
-  // Mobile low-power/strict autoplay fallback: resume active hero video on user tap until playing
+  // Mobile/laptop low-power & strict autoplay fallback: resume active hero video on tap or tab focus
   if (!heroListenersBound) {
     const retryActiveVideo = () => {
       if (currentTab !== 'customer') return;
       const v = document.querySelector('#lkSlidesHost .lk-slide.is-active video');
-      if (v && v.paused && !v.dataset.dead) { v.muted = true; v.style.display = ''; v.play().catch(() => {}); }
+      if (v && v.paused) {
+        delete v.dataset.dead;
+        v.muted = true;
+        v.defaultMuted = true;
+        v.style.display = '';
+        v.style.opacity = '1';
+        v.play().catch(() => {});
+      }
     };
     document.addEventListener('pointerdown', retryActiveVideo, { passive: true });
     document.addEventListener('touchstart', retryActiveVideo, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) retryActiveVideo(); });
   }
 
   if (heroListenersBound) return;
@@ -1837,12 +1848,7 @@ function upgradeHeroVideoPreloads() {
   if (heroPrefetchDone) return;
   heroPrefetchDone = true;
   document.querySelectorAll('#lkSlidesHost video').forEach(v => {
-    if (!v.dataset.dead && v.preload !== 'auto') {
-      v.preload = 'auto';
-      if (v.readyState < 2 && v.getAttribute('src')) {
-        try { v.load(); } catch (_) {}
-      }
-    }
+    if (v.preload !== 'auto') v.preload = 'auto';
   });
 }
 function activateSlideMedia(idx) {
@@ -1858,8 +1864,10 @@ function activateSlideMedia(idx) {
     if (copy) { copy.style.transform = ''; copy.style.opacity = ''; }
     const vid = el.querySelector('video');
     if (vid) {
-      if (i === idx && !vid.dataset.dead) {
+      if (vid._pauseT) { clearTimeout(vid._pauseT); vid._pauseT = null; }
+      if (i === idx) {
         hasVideo = true;
+        delete vid.dataset.dead;
         vid.preload = 'auto';
         if (!vid.getAttribute('src') && vid.dataset.origSrc) {
           vid.src = vid.dataset.origSrc;
@@ -1868,14 +1876,16 @@ function activateSlideMedia(idx) {
         vid.style.opacity = '1';
         vid.muted = true;
         vid.defaultMuted = true;
+        vid.playsInline = true;
         vid.setAttribute('muted', '');
+        vid.setAttribute('playsinline', '');
+        vid.setAttribute('webkit-playsinline', '');
         if (vid.readyState >= 1 && vid.currentTime > 0.15) { try { vid.currentTime = 0; } catch (_) {} }
         const tryPlay = () => {
-          if (currentSlide !== idx || vid.dataset.dead) return;
+          if (currentSlide !== idx || !vid.isConnected) return;
+          vid.muted = true;
           const p = vid.play();
-          if (p && typeof p.catch === 'function') p.catch(() => {
-            vid.style.opacity = '1';
-          });
+          if (p && typeof p.catch === 'function') p.catch(() => { vid.style.opacity = '1'; });
         };
         if (vid.readyState >= 2) {
           if (art) art.classList.add('video-on');
@@ -1885,7 +1895,7 @@ function activateSlideMedia(idx) {
           tryPlay();
         }
       } else {
-        setTimeout(() => { if (currentSlide !== i) vid.pause(); }, 950);
+        vid._pauseT = setTimeout(() => { if (currentSlide !== i && vid.isConnected) vid.pause(); }, 950);
       }
     }
     if (i === idx && art && art.classList.contains('has-reel')) {
@@ -1904,7 +1914,6 @@ function activateSlideMedia(idx) {
     else d.classList.remove('is-active');
   });
   scheduleNextSlide(hasVideo ? Math.max(durMs + 1500, 12000) : durMs);
-  if (currentTab === 'customer') setTimeout(upgradeHeroVideoPreloads, 1200);
 }
 
 function goToSlide(nextIdx) {
@@ -5628,7 +5637,12 @@ function buildHeroSlides() {
   });
   return out.length ? out : [FALLBACK_SLIDE];
 }
-function heroSignature() { const i = sharedState.heroImages || {}; return JSON.stringify(sharedState.heroCfg) + '|' + Object.keys(i).map(k => k + i[k].length).join(',') + '|' + sharedState.menu.length; }
+function heroSignature() {
+  const i = sharedState.heroImages || {};
+  const slides = (sharedState.heroCfg && Array.isArray(sharedState.heroCfg.slides)) ? sharedState.heroCfg.slides : [];
+  const sPart = slides.map(s => s ? `${s.id}:${s.enabled !== false ? 1 : 0}:${s.video || ''}:${s.plate || ''}:${s.poster || ''}:${s.menuId || ''}:${s.tagAm || ''}:${s.bodyAm || ''}:${(i[s.id] || '').length}` : '').join(';');
+  return `${currentLang}|${sPart}`;
+}
 function refreshHeroIfChanged() { const sig = heroSignature(); if (sig !== heroSig) { heroSig = sig; initHeroSlider(); } }
 
 // ---- soft cinematic effects drawn on one canvas (no emoji, no cartoon shapes)

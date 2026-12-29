@@ -1,4 +1,8 @@
 {
   "name": "Luka Coffee",
-  "description": "ሉካ ካፌ - Luka Coffee | Specialty Roast & Smart Cafe OS"
+  "description": "ሉካ ካፌ - Luka Coffee | Specialty Roast & Smart Cafe OS",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
