@@ -6,7 +6,8 @@
   <title>ሉካ ካፌ - Luka Coffee | Specialty Roast &amp; Smart Cafe OS</title>
   <meta name="theme-color" content="#060911" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -101,6 +102,7 @@
     @keyframes lkShine{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
     @media (prefers-reduced-motion:reduce){.lk-slide .lk-art img,.lk-steam span,.lk-bean,.lk-art.ken img,.lk-art.fx-shine::before,.lk-art.has-reel::before,.lk-dash.is-active::after,.lk-emblem-ring,.lk-emblem-steam path,.lk-emblem::after,.lk-pulse-dot{animation:none!important}.lk-dash.is-active::after{transform:scaleX(1)!important}}
     body.solo #main-nav{display:none}
+    body.solo-clean #holiday-ribbon,body.solo-clean #holiday-overlay,body.solo-clean #waiter-widget,body.solo-clean #lk-scroll-top{display:none!important}
 
     /* ===== MODERN VECTOR ICONS ===== */
     .lk-ico{display:inline-flex;align-items:center;justify-content:center;width:1.08em;height:1.08em;vertical-align:-0.16em;flex-shrink:0}
@@ -386,7 +388,7 @@
               <h2 class="text-lg sm:text-xl font-extrabold text-luka-950">ትዕዛዝዎ ተልኳል — ጠረጴዛ #<span id="locked-table-num">1</span></h2>
               <p class="text-xs sm:text-sm text-slate-600">🔒 ካሸሩ ሂሳብ እስኪዘጋ ሌላ ደንበኛ በዚህ ጠረጴዛ አይመዘገብም። ተጨማሪ ትዕዛዝ (Add-on) መጨመር ወይም ሂሳብ መክፈል ይችላሉ።</p>
             </div>
-            <span class="text-xs font-extrabold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full">ንቁ ትዕዛዝ · Active</span>
+            <span class="text-xs font-extrabold text-amber-900 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-full">🔒 ቁልፍ · ክፍያ እስኪፈጸም</span>
           </div>
           <div id="pending-addon-alert" class="hidden bg-amber-50 p-3.5 rounded-2xl text-amber-950 text-sm font-semibold">ተጨማሪ ትዕዛዝዎ (Add-on) ለካሸሩ ተልኳል! ካሸሩ ሲያረጋግጥ ወደ ኪችን/ባሪስታ ይተላለፋል።</div>
           <div class="bg-luka-50 rounded-2xl p-4">
@@ -539,6 +541,7 @@
       <button id="cashier-tab-delivery" onclick="setCashierSubTab('delivery')" class="dk-cashier-tab">🛵 ዲሊቨሪ እና ክፍያ</button>
       <button id="cashier-tab-menu" onclick="setCashierSubTab('menu')" class="dk-cashier-tab">🍽️ ሜኑ እና ስፔሻል</button>
       <button id="cashier-tab-cover" onclick="setCashierSubTab('cover')" class="dk-cashier-tab">🖼️ ኮቨር ፔጅ</button>
+      <button id="cashier-tab-qr" onclick="setCashierSubTab('qr')" class="dk-cashier-tab">QR ኮዶች (PNG)</button>
       <button id="cashier-tab-reports" onclick="setCashierSubTab('reports')" class="dk-cashier-tab">💰 ፋይናንስ፣ ካሽ መዝጊያ እና ደንበኞች</button>
     </div>
 
@@ -602,11 +605,12 @@
           <h3 class="text-base sm:text-lg font-extrabold text-luka-950">Walk-in POS ትዕዛዝ መመዝገቢያ</h3>
           <div class="flex flex-wrap items-center gap-2">
             <label class="text-xs font-extrabold">ጠረጴዛ:</label>
-            <input type="number" id="walkin-table-input" min="1" max="50" placeholder="Takeaway" class="w-24 rounded-xl px-2.5 py-1.5 text-sm font-extrabold bg-luka-50 border border-slate-200" />
+            <input type="number" id="walkin-table-input" min="1" max="50" oninput="updatePosTableStatus()" placeholder="Takeaway" class="w-24 rounded-xl px-2.5 py-1.5 text-sm font-extrabold bg-luka-50 border border-slate-200" />
             <label class="text-xs font-extrabold">አስተናጋጅ:</label>
             <select id="walkin-waiter-select" class="rounded-xl px-2.5 py-1.5 text-xs font-extrabold bg-luka-50 border border-slate-200"></select>
           </div>
         </div>
+        <div id="walkin-table-status" class="mb-3"></div>
         <div id="cashier-pos-menu-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-4"></div>
         <div class="brand-gradient-dark text-white p-4 rounded-2xl flex items-center justify-between gap-3">
           <div><p class="text-xs text-luka-300">ጠቅላላ ሂሳብ</p><p id="walkin-inline-total" class="text-xl font-extrabold">0 ETB</p></div>
@@ -713,6 +717,9 @@
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm"><h3 class="text-base font-extrabold text-luka-950 mb-3">የደንበኞች የአገልግሎት ሬቲንግ</h3><div id="cashier-ratings-log" class="space-y-2 max-h-64 overflow-y-auto"></div></div>
       </div>
     </div>
+    <div id="cashier-pane-qr" class="cashier-pane hidden space-y-5">
+      <div id="cashier-qr-center"></div>
+    </div>
   </section>
 
   <!-- ==================== 5. WAITER ==================== -->
@@ -728,9 +735,12 @@
             <button onclick="quickAddWaiterFromPos()" class="brand-gradient text-luka-300 text-xs font-extrabold px-3 py-1.5 rounded-xl">+ መዝግብ</button>
           </div>
         </div>
-        <div class="flex gap-2 bg-white rounded-2xl p-2 shadow-sm">
-          <input id="w-table" type="number" min="1" placeholder="ጠረጴዛ # (ባዶ = Takeaway)" class="w-44 rounded-xl px-3 py-2 text-sm font-bold bg-luka-50 border border-slate-200" />
-          <input id="w-search" type="search" oninput="wQuery=this.value;renderWaiter()" placeholder="ምግብ ወይም መጠጥ ፈልግ…" class="flex-1 rounded-xl px-3 py-2 text-sm bg-luka-50 border border-slate-200" />
+        <div class="space-y-2 bg-white rounded-2xl p-2 shadow-sm">
+          <div class="flex gap-2">
+            <input id="w-table" type="number" min="1" max="50" oninput="updateWaiterTableStatus()" placeholder="ጠረጴዛ # (ባዶ = Takeaway)" class="w-44 rounded-xl px-3 py-2 text-sm font-bold bg-luka-50 border border-slate-200" />
+            <input id="w-search" type="search" oninput="wQuery=this.value;renderWaiter()" placeholder="ምግብ ወይም መጠጥ ፈልግ…" class="flex-1 rounded-xl px-3 py-2 text-sm bg-luka-50 border border-slate-200" />
+          </div>
+          <div id="w-table-status"></div>
         </div>
         <div id="w-list" class="grid sm:grid-cols-2 gap-2.5"></div>
       </div>
@@ -759,10 +769,21 @@
     <div id="live-body" class="space-y-4"></div>
     <div id="lk-forecast" class="space-y-4"></div>
     <div id="lk-links"></div>
+    <div id="live-qr-center"></div>
   </section>
 
   <!-- ==================== 7. STOCK ==================== -->
   <section id="view-stock" class="view-section hidden max-w-7xl w-full mx-auto px-3 sm:px-5 pt-4 pb-24 sm:py-6"><div id="stock-body" class="space-y-4"></div></section>
+
+  <!-- ==================== 8. STANDALONE DELIVERY APP DOWNLOAD ==================== -->
+  <section id="view-download" class="view-section hidden min-h-[82vh] max-w-lg w-full mx-auto px-4 py-8 sm:py-12">
+    <div id="download-standalone-body" class="space-y-5"></div>
+  </section>
+
+  <!-- ==================== 9. STANDALONE CUSTOMER FEEDBACK ==================== -->
+  <section id="view-feedback" class="view-section hidden min-h-[82vh] max-w-lg w-full mx-auto px-4 py-8 sm:py-12">
+    <div id="feedback-standalone-body" class="space-y-5"></div>
+  </section>
 
   <!-- ==================== MODALS ==================== -->
   <div id="modal-cart" onclick="if(event.target===this)toggleModal('modal-cart', false)" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -1057,8 +1078,16 @@ function applyRemote(remote) {
     loyalty: loy
   };
 }
-// Offline backup: the app keeps working (and keeps data) if the internet drops
-function saveLocalBackup() { try { localStorage.setItem('luka_state_v2', JSON.stringify(sharedState)); } catch (e) {} }
+// Offline backup: strip huge base64 receipt screenshots from localStorage copy so sync stays fast and never freezes mobile UI
+function saveLocalBackup() {
+  try {
+    const slim = {
+      ...sharedState,
+      orders: (sharedState.orders || []).map(o => (o && o.shot && o.shot.length > 2048) ? { ...o, shot: '' } : o)
+    };
+    localStorage.setItem('luka_state_v2', JSON.stringify(slim));
+  } catch (e) {}
+}
 function loadLocalBackup() {
   try { const d = JSON.parse(localStorage.getItem('luka_state_v2') || 'null'); if (d) { applyRemote(d); knownAlertIds = new Set(sharedState.alerts.map(a => a.id)); } } catch (e) {}
 }
@@ -1517,10 +1546,30 @@ function lkHydrateNode(root) {
 }
 function initLkIconEngine() {
   lkHydrateNode(document.body);
-  const obs = new MutationObserver(() => {
-    if (lkHydrating || lkHydrateQueued) return;
+  const pending = new Set();
+  const obs = new MutationObserver(records => {
+    if (lkHydrating) return;
+    for (let i = 0; i < records.length; i++) {
+      const added = records[i].addedNodes;
+      for (let j = 0; j < added.length; j++) {
+        const n = added[j];
+        if (n.nodeType === 1) {
+          if (n.classList && (n.classList.contains('lk-ico') || n.classList.contains('lk-timer') || n.tagName === 'CANVAS' || n.tagName === 'SVG')) continue;
+          pending.add(n);
+        } else if (n.nodeType === 3 && n.parentElement && !LK_SKIP_TAGS.has(n.parentElement.tagName) && LK_EMO_RE.test(n.nodeValue || '')) {
+          LK_EMO_RE.lastIndex = 0;
+          pending.add(n.parentElement);
+        }
+      }
+    }
+    if (!pending.size || lkHydrateQueued) return;
     lkHydrateQueued = true;
-    requestAnimationFrame(() => { lkHydrateQueued = false; lkHydrateNode(document.body); });
+    requestAnimationFrame(() => {
+      lkHydrateQueued = false;
+      const list = Array.from(pending);
+      pending.clear();
+      list.forEach(node => { if (node && node.isConnected) lkHydrateNode(node); });
+    });
   });
   obs.observe(document.body, { childList: true, subtree: true });
 }
@@ -1585,12 +1634,19 @@ function switchTab(tabName) {
   document.querySelectorAll('.nav-tab').forEach(btn => { btn.classList.remove('bg-luka-300', 'text-luka-950', 'shadow'); btn.classList.add('text-luka-100'); });
   const b = document.getElementById(`tab-${tabName}`);
   if (b) { b.classList.remove('text-luka-100'); b.classList.add('bg-luka-300', 'text-luka-950', 'shadow'); }
+  const isCleanSolo = tabName === 'download' || tabName === 'feedback';
+  document.body.classList.toggle('solo-clean', isCleanSolo);
   if (tabName === 'customer') {
     const v = document.querySelector('#lkSlidesHost .lk-slide.is-active video');
-    if (v && v.style.display !== 'none') { v.muted = true; v.play().catch(() => {}); }
+    if (v && v.style.display !== 'none') {
+      if (!v.getAttribute('src') && v.dataset.src) { v.src = v.dataset.src; v.load(); }
+      v.muted = true; v.play().catch(() => {});
+    }
     scheduleNextSlide(4000);
     scheduleHolidayBurst(true);
   } else {
+    clearTimeout(autoSlideTimer);
+    document.querySelectorAll('#lkSlidesHost video').forEach(v => { try { v.pause(); } catch (_) {} });
     stopHolidayBurst(false);
   }
   renderHolidayUI(false);
@@ -1645,7 +1701,7 @@ function initHeroSlider() {
       <div class="lk-art ${s.fit === 'cover' || hasReel ? 'cover' : ''} ${hasReel ? 'has-reel' : (s.fit === 'cover' && !s.video && s.fx !== 'none' ? 'ken' : '')} ${s.fx === 'shine' ? 'fx-shine' : ''}">
         ${s.plate ? `<img class="lk-frame-a" referrerpolicy="no-referrer" src="${s.plate}" alt="${alt}" />` : (s.video ? `<div style="position:absolute;inset:0;background:${s.stage}"></div>` : '<div style="position:absolute;inset:0;background:radial-gradient(900px 500px at 70% 20%,rgba(207,158,97,.28),transparent 60%),linear-gradient(160deg,#121826,#060911)"></div>')}
         ${hasReel ? `<img class="lk-frame-b" referrerpolicy="no-referrer" src="${s.plateB}" alt="${alt}" />` : ''}
-        ${s.video ? `<video src="${s.video}" data-orig-src="${s.video}" ${s.poster ? `poster="${s.poster}"` : ''} autoplay muted playsinline webkit-playsinline preload="auto"></video>` : ''}
+        ${s.video ? `<video ${idx === currentSlide ? `src="${s.video}" preload="auto"` : `data-src="${s.video}" preload="none"`} data-orig-src="${s.video}" ${s.poster ? `poster="${s.poster}"` : ''} autoplay muted playsinline webkit-playsinline></video>` : ''}
         ${motion}
       </div>
       <div class="lk-copy">
@@ -1770,6 +1826,20 @@ function scheduleNextSlide(delayMs = 8200) {
   }, delayMs);
 }
 
+let heroPrefetchTimer = null;
+function idlePrefetchNextHeroVideo(idx) {
+  clearTimeout(heroPrefetchTimer);
+  heroPrefetchTimer = setTimeout(() => {
+    if (currentTab !== 'customer' || !HS.length) return;
+    const slides = document.querySelectorAll('#lkSlidesHost .lk-slide');
+    const nextIdx = (idx + 1) % slides.length;
+    const nv = slides[nextIdx]?.querySelector('video');
+    if (nv && !nv.getAttribute('src') && nv.dataset.src && !nv.dataset.dead) {
+      nv.preload = 'metadata';
+      nv.src = nv.dataset.src;
+    }
+  }, 2800);
+}
 function activateSlideMedia(idx) {
   clearTimeout(reelPhaseTimer);
   const stage = document.getElementById('lkHeroStage');
@@ -1785,6 +1855,11 @@ function activateSlideMedia(idx) {
     if (vid) {
       if (i === idx && !vid.dataset.dead) {
         hasVideo = true;
+        if (!vid.getAttribute('src') && vid.dataset.src) {
+          vid.preload = 'auto';
+          vid.src = vid.dataset.src;
+          vid.load();
+        }
         vid.style.display = '';
         vid.muted = true;
         vid.defaultMuted = true;
@@ -1815,6 +1890,7 @@ function activateSlideMedia(idx) {
     else d.classList.remove('is-active');
   });
   scheduleNextSlide(hasVideo ? Math.max(durMs + 1500, 12000) : durMs);
+  if (currentTab === 'customer') idlePrefetchNextHeroVideo(idx);
 }
 
 function goToSlide(nextIdx) {
@@ -2609,7 +2685,7 @@ function renderStationKDS(station) {
 // ==================== 10. CASHIER ====================
 function setCashierSubTab(key) {
   currentCashierSubTab = key;
-  ['tables', 'orders', 'pos', 'delivery', 'menu', 'cover', 'reports'].forEach(k => {
+  ['tables', 'orders', 'pos', 'delivery', 'menu', 'cover', 'qr', 'reports'].forEach(k => {
     document.getElementById(`cashier-pane-${k}`)?.classList.toggle('hidden', k !== key);
     document.getElementById(`cashier-tab-${k}`)?.classList.toggle('is-active', k === key);
   });
@@ -2642,6 +2718,8 @@ function renderCashierOrders() {
 
 function renderCashierView() {
   if (currentCashierSubTab === 'cover') renderCoverManager();
+  if (currentCashierSubTab === 'qr') renderQrCenter('cashier-qr-center');
+  if (currentCashierSubTab === 'pos') updatePosTableStatus();
   const paid = sharedState.orders.filter(o => o.status === 'paid' && dayKey(o.paidTs || o.createdTs) === todayKey());
   const rev = paid.reduce((s, o) => s + Number(o.total || 0), 0);
   const qrRev = paid.filter(o => String(o.source || '').startsWith('QR')).reduce((s, o) => s + Number(o.total || 0), 0);
@@ -2657,8 +2735,8 @@ function renderCashierView() {
     const ord = getActiveTableOrder(t.id), hasAddon = ord && (ord.pendingItems || []).length > 0;
     const cls = ord ? (hasAddon ? 'bg-amber-50 ring-2 ring-amber-500' : 'bg-luka-950 text-white border border-luka-300/40') : 'bg-luka-50 border border-slate-200/70';
     return `<div onclick="openCashierTableModal(${t.id})" class="cursor-pointer rounded-2xl p-3.5 transition ${cls}">
-      <div class="flex justify-between items-center font-extrabold text-sm"><span>ጠረጴዛ #${t.id}</span><span class="text-[10px] px-2 py-0.5 rounded ${ord ? 'bg-luka-300 text-luka-950' : 'bg-white text-slate-600'}">${ord ? (hasAddon ? 'Add-on' : 'የተያዘ') : 'ነጻ'}</span></div>
-      <p class="text-xs mt-1.5 opacity-80">${ord ? calculateOrderTotals(ord).combinedTotal + ' ETB' : t.zone}</p></div>`;
+      <div class="flex justify-between items-center font-extrabold text-sm"><span>ጠረጴዛ #${t.id}</span><span class="text-[10px] px-2 py-0.5 rounded ${ord ? 'bg-luka-300 text-luka-950' : 'bg-white text-slate-600'}">${ord ? (hasAddon ? '🔒 Add-on' : '🔒 ተይዟል') : 'ነጻ'}</span></div>
+      <p class="text-xs mt-1.5 opacity-80">${ord ? calculateOrderTotals(ord).combinedTotal + ' ETB · ቁልፍ' : t.zone}</p></div>`;
   }).join('');
 
   const openOrders = active.filter(o => !Number(o.table));
@@ -2766,11 +2844,37 @@ function saveHouseSpecialFromCashier() {
 }
 function acknowledgeAllCashierAlerts() { sharedState.alerts.forEach(a => a.seen = true); pushStateToFirebase(); renderCashierView(); }
 
+function renderTableLockStrip(elId, inputId) {
+  const el = document.getElementById(elId), inp = document.getElementById(inputId);
+  if (!el || !inp) return;
+  const raw = inp.value.trim(), tbl = raw ? parseInt(raw, 10) : null;
+  const locked = tbl && !isNaN(tbl) ? getActiveTableOrder(tbl) : null;
+  inp.classList.toggle('border-red-500', !!locked);
+  inp.classList.toggle('bg-red-50', !!locked);
+  const taken = CAFE_TABLES.filter(t => !!getActiveTableOrder(t.id)).map(t => t.id);
+  const msg = locked
+    ? `<p class="text-xs font-extrabold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">🔒 ጠረጴዛ #${tbl} ተይዟል (${calculateOrderTotals(locked).combinedTotal} ETB) — ክፍያ እስኪፈጸም ቁልፍ ነው!${inputId === 'walkin-table-input' ? ` <button type="button" onclick="openCashierTableModal(${tbl})" class="underline ml-1">ትዕዛዙን ክፈት</button>` : ''}</p>`
+    : (taken.length ? `<p class="text-[11px] font-bold text-slate-600 flex flex-wrap items-center gap-1"><span>🔒 የተያዙ (ቁልፍ):</span>${taken.map(n => `<span class="px-2 py-0.5 rounded-lg bg-luka-950 text-luka-300 font-extrabold text-[10px]">#${n}</span>`).join('')}</p>` : `<p class="text-[11px] font-bold text-emerald-700">ሁሉም 20 ጠረጴዛዎች ነጻ ናቸው</p>`);
+  el.innerHTML = msg;
+}
+function updatePosTableStatus() { renderTableLockStrip('walkin-table-status', 'walkin-table-input'); }
+function updateWaiterTableStatus() { renderTableLockStrip('w-table-status', 'w-table'); }
+
 function submitWalkinOrder() {
   const entries = Object.entries(walkinCart).filter(([, q]) => q > 0);
   if (!entries.length) { showToast('እባክዎ ምርት ይምረጡ'); return; }
   const rawTbl = document.getElementById('walkin-table-input').value.trim();
   const tbl = rawTbl ? parseInt(rawTbl, 10) : 'Takeaway';
+  if (tbl !== 'Takeaway') {
+    if (isNaN(tbl) || tbl < 1 || tbl > 50) { showToast('ትክክለኛ የጠረጴዛ ቁጥር ያስገቡ (1–50)'); return; }
+    const existing = getActiveTableOrder(tbl);
+    if (existing) {
+      updatePosTableStatus();
+      showToast(`ጠረጴዛ #${tbl} ተይዟል — ክፍያ እስኪፈጸም ቁልፍ ነው!`);
+      openCashierTableModal(tbl);
+      return;
+    }
+  }
   const items = entries.map(([id, q]) => { const m = sharedState.menu.find(x => x.id === id); return { uid: `pos_${id}_${Date.now()}`, id, am: m.am, en: m.en, cat: m.cat, price: priceOf(id), qty: q, ready: false, served: false }; });
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
   sharedState.orders.unshift({ id: `POS-${Math.floor(1000 + Math.random() * 9000)}`, table: tbl, source: 'Walk-in POS', waiter: document.getElementById('walkin-waiter-select').value, status: 'active', items, pendingItems: [], tip: 0, total, createdAt: nowTime(), createdTs: Date.now() });
@@ -2869,6 +2973,7 @@ function copyLapsed() {
 
 // ==================== 11. WAITER (hand-off with password) ====================
 function renderWaiter() {
+  updateWaiterTableStatus();
   document.getElementById('w-waiter-chips').innerHTML = sharedState.waiters.map(w => `<span class="px-3 py-1 rounded-xl bg-luka-50 border border-slate-200 text-xs font-extrabold">${escHtml(w.name)}</span>`).join('');
   const q = wQuery.trim().toLowerCase();
   document.getElementById('w-list').innerHTML = getEffectiveMenuItems(false).filter(m => !q || (m.am + ' ' + m.en).toLowerCase().includes(q)).map(m => `
@@ -2945,11 +3050,21 @@ function wSend() {
   const entries = Object.entries(wCart).filter(([, q]) => q > 0);
   if (!entries.length) { showToast('እባክዎ ምርት ይምረጡ'); return; }
   const raw = document.getElementById('w-table').value.trim(), tbl = raw ? parseInt(raw, 10) : 'Takeaway';
+  if (tbl !== 'Takeaway') {
+    if (isNaN(tbl) || tbl < 1 || tbl > 50) { showToast('ትክክለኛ የጠረጴዛ ቁጥር ያስገቡ (1–50)'); return; }
+    const existing = getActiveTableOrder(tbl);
+    if (existing) {
+      updateWaiterTableStatus();
+      showToast(`ጠረጴዛ #${tbl} ተይዟል (${calculateOrderTotals(existing).combinedTotal} ETB) — ክፍያ እስኪፈጸም ቁልፍ ነው!`);
+      return;
+    }
+  }
   const items = entries.map(([id, q]) => { const m = sharedState.menu.find(x => x.id === id); return { uid: `w_${id}_${Date.now()}`, id, am: m.am, en: m.en, cat: m.cat, price: priceOf(id), qty: q, ready: false, served: false }; });
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
   sharedState.orders.unshift({ id: `WTR-${Math.floor(1000 + Math.random() * 9000)}`, table: tbl, source: 'Waiter POS', status: 'active', items, pendingItems: [], tip: 0, total, createdAt: nowTime(), createdTs: Date.now() });
   pushAlert('customer', `${tblLabel(tbl)}: የአስተናጋጅ ትዕዛዝ (${total} ETB)`);
   wCart = {};
+  document.getElementById('w-table').value = '';
   pushStateToFirebase(); renderAllViews(); showToast('የአስተናጋጅ ትዕዛዝ ተልኳል!');
 }
 
@@ -2958,6 +3073,7 @@ function itemCost(id) { const r = sharedState.recipes[id] || {}; return Object.e
 function renderLive() {
   const el = document.getElementById('live-body'); if (!el) return;
   renderLinks();
+  renderQrCenter('live-qr-center');
   const now = Date.now(), tk = todayKey();
   const all = sharedState.orders, todayOrders = all.filter(o => dayKey(o.createdTs) === tk);
   const paid = all.filter(o => o.status === 'paid' && dayKey(o.paidTs || o.createdTs) === tk);
@@ -3006,7 +3122,7 @@ function renderLive() {
     const o = getActiveTableOrder(t.id);
     if (!o) return `<div class="rounded-xl p-2 text-center bg-emerald-50 border border-emerald-200"><p class="text-xs font-black text-emerald-800">${t.id}</p><p class="text-[10px] font-bold text-emerald-700">ነጻ</p></div>`;
     const isLate = late.some(x => x.o.id === o.id), addon = (o.pendingItems || []).length;
-    return `<button onclick="switchTab('cashier');openCashierTableModal(${t.id})" class="rounded-xl p-2 text-center ${isLate ? 'bg-red-600 text-white' : addon ? 'bg-amber-100 ring-2 ring-amber-400' : 'bg-luka-950 text-white'}"><p class="text-xs font-black">${t.id}</p><p class="text-[10px] font-bold opacity-90">${calculateOrderTotals(o).combinedTotal}</p></button>`;
+    return `<button onclick="switchTab('cashier');openCashierTableModal(${t.id})" class="rounded-xl p-2 text-center ${isLate ? 'bg-red-600 text-white' : addon ? 'bg-amber-100 ring-2 ring-amber-400 text-amber-950' : 'bg-luka-950 text-white'}"><p class="text-xs font-black">🔒 ${t.id}</p><p class="text-[10px] font-bold opacity-90">${calculateOrderTotals(o).combinedTotal}</p></button>`;
   }).join('');
   const others = open.filter(o => !Number(o.table));
 
@@ -3031,7 +3147,7 @@ function renderLive() {
   el.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div><h2 class="text-xl sm:text-2xl font-black text-luka-950 flex items-center gap-2"><span class="emo-tile emo-lg">📊</span>የቁጥጥር ክፍል</h2><p class="text-xs font-bold text-slate-500">${new Date().toLocaleDateString('am-ET', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} · በቀጥታ ይዘምናል</p></div>
-      <div class="flex gap-2"><button onclick="openReports()" class="h-11 px-4 rounded-xl brand-gradient text-luka-300 font-extrabold text-sm">📑 ሪፖርቶች</button><button onclick="openDaily('cashier')" class="h-11 px-4 rounded-xl bg-white border border-slate-200 font-extrabold text-sm">📊 የዛሬ መረጃ</button></div>
+      <div class="flex flex-wrap gap-2"><button onclick="document.getElementById('live-qr-center')?.scrollIntoView({behavior:'smooth',block:'start'})" class="h-11 px-4 rounded-xl brand-gradient-gold font-extrabold text-sm">QR ኮዶች (PNG)</button><button onclick="openReports()" class="h-11 px-4 rounded-xl brand-gradient text-luka-300 font-extrabold text-sm">📑 ሪፖርቶች</button><button onclick="openDaily('cashier')" class="h-11 px-4 rounded-xl bg-white border border-slate-200 font-extrabold text-sm">📊 የዛሬ መረጃ</button></div>
     </div>
     <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
       ${kpi('💰', 'የዛሬ ሽያጭ', `${sales.toLocaleString()}`, 'ETB · የተከፈለ')}
@@ -4648,15 +4764,29 @@ function deleteMenuItem(id) {
 }
 
 // ---- Separate links per window (each tablet opens only its own page)
-const WINDOWS = [['customer', '📱', 'የደንበኛ ሜኑ'], ['delivery', '🛵', 'ዲሊቨሪ አፕ'], ['kitchen', '🍳', 'ኪችን'], ['barista', '☕', 'ባሪስታ'], ['cashier', '💳', 'ካሸር'], ['waiter', '🛎️', 'አስተናጋጅ'], ['live', '📊', 'ቀጥታ ክትትል'], ['stock', '📦', 'ክምችት እና ወጪ']];
-let soloTab = '';
+const WINDOWS = [
+  ['customer', '📱', 'የደንበኛ ሜኑ'],
+  ['delivery', '🛵', 'ዲሊቨሪ አፕ'],
+  ['download', '📲', 'ዲሊቨሪ አፕ ማውረጃ'],
+  ['feedback', '⭐', 'አስተያየት መስጫ'],
+  ['kitchen', '🍳', 'ኪችን'],
+  ['barista', '☕', 'ባሪስታ'],
+  ['cashier', '💳', 'ካሸር'],
+  ['waiter', '🛎️', 'አስተናጋጅ'],
+  ['live', '📊', 'ቀጥታ ክትትል'],
+  ['stock', '📦', 'ክምችት እና ወጪ']
+];
+let soloTab = '', qrFilter = 'all', qrPngCache = {}, fbStars = 0, fbTable = '', fbDone = false;
 function pageLink(h) { return location.href.split('#')[0] + '#' + h; }
 function renderLinks() {
   const el = document.getElementById('lk-links'); if (!el || el.dataset.done) return;
   el.dataset.done = '1';
   const btn = 'h-10 px-3 rounded-xl font-extrabold text-xs inline-flex items-center';
   el.innerHTML = `<div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm space-y-3">
-    <div><h3 class="text-base font-extrabold text-luka-950">🔗 የእያንዳንዱ መስኮት ሊንክ</h3><p class="text-xs text-slate-500">እያንዳንዱ ሊንክ ያንን ገጽ ብቻ ይከፍታል፤ ሌሎቹ ታቦች አይታዩም። በታብሌቱ ላይ ከፍተው “Add to Home screen” ይበሉ።</p></div>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div><h3 class="text-base font-extrabold text-luka-950">🔗 የእያንዳንዱ መስኮት ሊንክ</h3><p class="text-xs text-slate-500">እያንዳንዱ ሊንክ ያንን ገጽ ብቻ ይከፍታል፤ ሌሎቹ ታቦች አይታዩም። በታብሌቱ ላይ ከፍተው “Add to Home screen” ይበሉ።</p></div>
+      <button type="button" onclick="openQrCenter()" class="h-10 px-4 rounded-xl brand-gradient-gold font-extrabold text-xs">QR PNG ማሳያ / ማውረጃ ↓</button>
+    </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">${WINDOWS.map(([k, e, n]) => `
       <div class="bg-luka-50 rounded-2xl p-3 flex items-center justify-between gap-2">
         <span class="flex items-center gap-2 font-extrabold text-sm"><span class="text-2xl">${e}</span>${n}</span>
@@ -4669,15 +4799,308 @@ function renderLinks() {
       <a id="qr-open-link" href="${escHtml(pageLink('customer-t1'))}" target="_blank" rel="noopener" class="${btn} brand-gradient text-luka-300">↗️ ክፈት</a>
     </div></div>`;
 }
+function openQrCenter() {
+  if (currentTab === 'cashier') { setCashierSubTab('qr'); document.getElementById('cashier-qr-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else { document.getElementById('live-qr-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+
+// ---- Branded QR Code PNG Generator (100% client-side, works offline & on GitHub Pages)
+function qrCatalog() {
+  const tables = CAFE_TABLES.map(t => ({
+    key: `t${t.id}`, group: 'tables', hash: `customer-t${t.id}`,
+    title: `ጠረጴዛ #${t.id}`, subtitle: 'ስካን ያድርጉና ይዘዙ',
+    file: `luka-table-${t.id}-qr.png`
+  }));
+  const customerApps = [
+    { key: 'menu', group: 'apps', hash: 'customer', title: 'የሉካ ካፌ ሜኑ', subtitle: 'ስካን ያድርጉና ሜኑውን ይመልከቱ', file: 'luka-menu-qr.png' },
+    { key: 'delivery', group: 'apps', hash: 'delivery', title: 'ሉካ ዲሊቨሪ አፕ', subtitle: 'ስካን ያድርጉና ዲሊቨሪ ይዘዙ', file: 'luka-delivery-qr.png' },
+    { key: 'download', group: 'apps', hash: 'download', title: 'ዲሊቨሪ አፕ ማውረጃ', subtitle: 'ስካን ያድርጉና አፑን በስልክዎ ያውርዱ', file: 'luka-delivery-download-qr.png' },
+    { key: 'feedback', group: 'apps', hash: 'feedback', title: 'አስተያየት መስጫ', subtitle: 'ስካን ያድርጉና አስተያየት እና ደረጃ ይስጡ', file: 'luka-feedback-qr.png' }
+  ];
+  const staff = [
+    { key: 'kitchen', group: 'staff', hash: 'kitchen', title: 'ኪችን', subtitle: 'Kitchen KDS', file: 'luka-kitchen-qr.png' },
+    { key: 'barista', group: 'staff', hash: 'barista', title: 'ባሪስታ', subtitle: 'Barista KDS', file: 'luka-barista-qr.png' },
+    { key: 'cashier', group: 'staff', hash: 'cashier', title: 'ካሸር', subtitle: 'Cashier Desk', file: 'luka-cashier-qr.png' },
+    { key: 'waiter', group: 'staff', hash: 'waiter', title: 'አስተናጋጅ', subtitle: 'Waiter POS', file: 'luka-waiter-qr.png' },
+    { key: 'live', group: 'staff', hash: 'live', title: 'ቀጥታ ክትትል', subtitle: 'Live Control Room', file: 'luka-live-qr.png' },
+    { key: 'stock', group: 'staff', hash: 'stock', title: 'ክምችት እና ወጪ', subtitle: 'Stock & Costs', file: 'luka-stock-qr.png' }
+  ];
+  return [...customerApps, ...tables, ...staff];
+}
+function makeQrPngDataUrl(url, title, subtitle) {
+  const cacheKey = `${url}|${title}|${subtitle}`;
+  if (qrPngCache[cacheKey]) return qrPngCache[cacheKey];
+  if (typeof qrcode !== 'function') return '';
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    const count = qr.getModuleCount();
+    const W = 600, H = 760;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    // Card background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    // Gold border frame
+    ctx.strokeStyle = '#cf9e61';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(16, 16, W - 32, H - 32);
+    // Obsidian header band
+    ctx.fillStyle = '#0a0e17';
+    ctx.fillRect(16, 16, W - 32, 118);
+    ctx.fillStyle = '#cf9e61';
+    ctx.font = '800 40px "Noto Sans Ethiopic", "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ሉካ ካፌ', W / 2, 62);
+    ctx.fillStyle = '#efeae1';
+    ctx.font = '700 18px "Inter", sans-serif';
+    ctx.fillText('LUKA COFFEE · SPECIALTY ROAST', W / 2, 102);
+    // Crisp QR matrix with generous quiet zone
+    const boxSize = 400;
+    const quiet = 20;
+    const inner = boxSize - quiet * 2;
+    const cell = Math.floor(inner / count);
+    const drawSize = cell * count;
+    const qrX = Math.round((W - drawSize) / 2);
+    const qrY = 166 + Math.round((boxSize - drawSize) / 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect((W - boxSize) / 2, 166, boxSize, boxSize);
+    ctx.strokeStyle = '#e5dccb';
+    ctx.lineWidth = 3;
+    ctx.strokeRect((W - boxSize) / 2, 166, boxSize, boxSize);
+    ctx.fillStyle = '#0a0e17';
+    for (let r = 0; r < count; r++) {
+      for (let col = 0; col < count; col++) {
+        if (qr.isDark(r, col)) ctx.fillRect(qrX + col * cell, qrY + r * cell, cell, cell);
+      }
+    }
+    // Title & subtitle
+    ctx.fillStyle = '#0a0e17';
+    ctx.font = '900 36px "Noto Sans Ethiopic", "Inter", sans-serif';
+    ctx.fillText(title, W / 2, 614);
+    ctx.fillStyle = '#5c4b37';
+    ctx.font = '600 22px "Noto Sans Ethiopic", "Inter", sans-serif';
+    ctx.fillText(subtitle, W / 2, 658);
+    // Phone footer
+    ctx.fillStyle = '#8c6130';
+    ctx.font = '800 21px "Inter", sans-serif';
+    ctx.fillText('0911 438 596', W / 2, 706);
+    const dataUrl = c.toDataURL('image/png');
+    qrPngCache[cacheKey] = dataUrl;
+    return dataUrl;
+  } catch (e) { return ''; }
+}
+function downloadQrPng(key) {
+  const item = qrCatalog().find(x => x.key === key);
+  if (!item) return;
+  const dataUrl = makeQrPngDataUrl(pageLink(item.hash), item.title, item.subtitle);
+  if (!dataUrl) { showToast('QR መፍጠሪያው ገና እየተጫነ ነው — ትንሽ ቆይተው ይሞክሩ'); return; }
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = item.file;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast(`${item.title} QR PNG ወርዷል!`);
+}
+function downloadAllTableQrs() {
+  const tables = qrCatalog().filter(x => x.group === 'tables');
+  if (typeof qrcode !== 'function') { showToast('QR መፍጠሪያው ገና እየተጫነ ነው — ትንሽ ቆይተው ይሞክሩ'); return; }
+  showToast('ሁሉም 20 የጠረጴዛ QR PNG ፋይሎች እየወረዱ ነው...');
+  tables.forEach((item, idx) => {
+    setTimeout(() => {
+      const dataUrl = makeQrPngDataUrl(pageLink(item.hash), item.title, item.subtitle);
+      if (!dataUrl) return;
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = item.file;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }, idx * 260);
+  });
+}
+function setQrFilter(f) {
+  qrFilter = f;
+  if (currentTab === 'cashier') renderQrCenter('cashier-qr-center', true);
+  if (currentTab === 'live') renderQrCenter('live-qr-center', true);
+}
+function renderQrCenter(targetId, force = false) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  if (typeof qrcode !== 'function') {
+    el.innerHTML = `<div class="bg-white rounded-3xl p-6 shadow-sm text-center text-sm font-bold text-slate-600">QR ኮድ መፍጠሪያው እየተጫነ ነው...</div>`;
+    setTimeout(() => { if (el.isConnected) renderQrCenter(targetId, true); }, 450);
+    return;
+  }
+  const sig = `${qrFilter}|${location.href.split('#')[0]}`;
+  if (!force && el.dataset.sig === sig && el.children.length > 0) return;
+  el.dataset.sig = sig;
+  const all = qrCatalog();
+  const list = qrFilter === 'all' ? all : all.filter(x => x.group === qrFilter);
+  const filters = [['all', 'ሁሉም (' + all.length + ')'], ['apps', 'ዲሊቨሪ እና አስተያየት'], ['tables', 'ጠረጴዛዎች 1–20'], ['staff', 'የሰራተኛ ገጾች']];
+  el.innerHTML = `<div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-base sm:text-lg font-black text-luka-950">የQR ኮድ ማሳያ እና PNG ማውረጃ</h3>
+        <p class="text-xs font-semibold text-slate-500">ለሁሉም 20 ጠረጴዛዎች፣ ዲሊቨሪ አፕ ማውረጃ እና አስተያየት መስጫ ዝግጁ የህትመት PNG ካርዶች።</p>
+      </div>
+      <button type="button" onclick="downloadAllTableQrs()" class="h-11 px-4 rounded-xl brand-gradient text-luka-300 font-extrabold text-xs sm:text-sm shrink-0">ሁሉንም ጠረጴዛ QR አውርድ (20)</button>
+    </div>
+    <div class="flex flex-wrap gap-2">${filters.map(([k, lbl]) => `
+      <button type="button" onclick="setQrFilter('${k}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${qrFilter === k ? 'bg-luka-950 text-luka-300' : 'bg-luka-50 text-slate-700 border border-slate-200 hover:bg-luka-100'}">${lbl}</button>
+    `).join('')}</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">${list.map(item => {
+      const url = pageLink(item.hash);
+      const src = makeQrPngDataUrl(url, item.title, item.subtitle);
+      return `<div class="rounded-2xl border border-slate-200 bg-luka-50 p-3 flex flex-col gap-2.5">
+        <div class="rounded-xl overflow-hidden bg-white border border-slate-200 aspect-[600/760] grid place-items-center">
+          ${src ? `<img src="${src}" alt="${escHtml(item.title)} QR" class="w-full h-full object-contain" loading="lazy" />` : '<span class="text-xs font-bold text-slate-400">QR...</span>'}
+        </div>
+        <div class="space-y-1">
+          <p class="font-black text-sm text-luka-950 truncate">${escHtml(item.title)}</p>
+          <p class="text-[11px] font-semibold text-slate-500 truncate">${escHtml(item.subtitle)}</p>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 mt-auto">
+          <button type="button" onclick="downloadQrPng('${item.key}')" class="col-span-2 h-10 rounded-xl brand-gradient text-luka-300 font-extrabold text-xs">PNG አውርድ</button>
+          <button type="button" onclick="copyTextValue(pageLink('${item.hash}'),'${escHtml(item.title)}',this)" class="h-9 rounded-xl bg-white border border-slate-200 font-extrabold text-xs">ቅዳ</button>
+          <a href="${escHtml(url)}" target="_blank" rel="noopener" class="h-9 rounded-xl bg-white border border-slate-200 font-extrabold text-xs grid place-items-center">ክፈት ↗</a>
+        </div>
+      </div>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+// ---- Standalone Delivery App Download Page (#download)
+function renderDownloadStandalone() {
+  const el = document.getElementById('download-standalone-body');
+  if (!el) return;
+  const installed = isStandalone();
+  el.innerHTML = `
+    <div class="brand-gradient-dark text-white rounded-3xl p-6 sm:p-7 shadow-xl text-center space-y-4 border border-luka-300/25">
+      <div class="mx-auto w-20 h-20 rounded-2xl bg-luka-950/70 border border-luka-300/40 grid place-items-center shadow-lg">
+        <img src="icon-192.png" alt="Luka Coffee" class="w-16 h-16 rounded-xl object-cover" />
+      </div>
+      <div class="space-y-1">
+        <p class="text-[11px] font-extrabold tracking-[0.2em] uppercase text-luka-300">Luka Coffee · Delivery App</p>
+        <h1 class="text-2xl sm:text-3xl font-black">የሉካ ዲሊቨሪ አፕ</h1>
+        <p class="text-sm text-luka-100/85 font-medium">ትኩስ ቡና፣ ማኪያቶ እና ምግቦችን ከቤትዎ ወይም ከሱቅዎ በፍጥነት ይዘዙ።</p>
+      </div>
+      ${installed ? `<div class="bg-emerald-600/25 border border-emerald-400/40 rounded-2xl p-3.5 text-sm font-extrabold text-emerald-100">አፑ በስልክዎ ላይ ተጭኗል!</div>` : `
+      <div class="grid grid-cols-1 gap-2.5 pt-1">
+        <button type="button" onclick="installApp('android')" class="h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-lg transition">Android (Chrome) ላይ አውርድ</button>
+        <button type="button" onclick="installApp('ios')" class="h-14 rounded-2xl bg-white text-luka-950 hover:bg-luka-50 font-black text-base shadow-lg transition">iPhone (Safari) ላይ አውርድ</button>
+      </div>`}
+      <a href="${escHtml(pageLink('delivery'))}" class="block w-full h-12 rounded-2xl brand-gradient-gold text-luka-950 font-black text-sm grid place-items-center shadow-md">ቀጥታ ዲሊቨሪ ትዕዛዝ ጀምር</a>
+    </div>
+    <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-3">
+      <h2 class="text-sm font-black text-luka-950">እንዴት በስልክዎ ስክሪን ላይ ይቀመጣል?</h2>
+      <div class="space-y-2 text-xs font-bold text-slate-700">
+        <div class="bg-luka-50 rounded-2xl p-3"><strong class="text-emerald-800">Android:</strong> በ Chrome ከፍተው ከላይ “Install app” ወይም ሶስት ነጥብ → “Add to Home screen” ይንኩ።</div>
+        <div class="bg-luka-50 rounded-2xl p-3"><strong class="text-luka-950">iPhone:</strong> በ Safari ከፍተው Share → “Add to Home Screen” → “Add” ይንኩ።</div>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t text-xs font-extrabold">
+        <a href="tel:0911438596" class="text-luka-600">0911 438 596</a>
+        <a href="${escHtml(pageLink('customer'))}" class="text-slate-600 underline">ወደ ሜኑ ተመለስ</a>
+      </div>
+    </div>`;
+}
+
+// ---- Standalone Customer Feedback Page (#feedback & #feedback-tN)
+function setFbStars(n) {
+  const prev = document.getElementById('fb-comment')?.value || '';
+  fbStars = n;
+  renderFeedbackStandalone(true);
+  const next = document.getElementById('fb-comment');
+  if (next && prev) next.value = prev;
+}
+function addFbChip(txt) {
+  const inp = document.getElementById('fb-comment');
+  if (!inp) return;
+  inp.value = inp.value.trim() ? `${inp.value.trim()}፣ ${txt}` : txt;
+}
+function submitStandaloneFeedback() {
+  if (!fbStars) { showToast('እባክዎ መጀመሪያ ኮከብ (1–5) ይምረጡ'); return; }
+  const tblSel = document.getElementById('fb-table-select');
+  const chosen = tblSel ? tblSel.value : fbTable;
+  const tblVal = (chosen && !isNaN(Number(chosen))) ? Number(chosen) : (chosen || 'Takeaway');
+  const txt = (document.getElementById('fb-comment')?.value || '').trim();
+  const r = { id: `rt_${Date.now()}`, stars: fbStars, table: tblVal, comment: txt, time: nowTime() };
+  sharedState.ratings.unshift(r);
+  pushAlert('rating', `${txt ? 'አዲስ አስተያየት · ' : ''}${ratingText(r)}`, 'rating');
+  r.alertId = sharedState.alerts[0].id;
+  fbDone = true;
+  pushStateToFirebase();
+  renderFeedbackStandalone(true);
+  showToast('አስተያየትዎ ደርሶናል — እናመሰግናለን!');
+}
+function resetStandaloneFeedback() { fbStars = 0; fbDone = false; renderFeedbackStandalone(true); }
+function renderFeedbackStandalone(force = false) {
+  const el = document.getElementById('feedback-standalone-body');
+  if (!el) return;
+  if (!force && !fbDone) {
+    const active = document.activeElement;
+    const cm = document.getElementById('fb-comment');
+    if (el.children.length > 0 && ((active && el.contains(active)) || (cm && cm.value.trim()))) return;
+  }
+  if (fbDone) {
+    el.innerHTML = `<div class="bg-white rounded-3xl p-7 shadow-xl text-center space-y-4 border border-luka-300/30">
+      <div class="mx-auto w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 grid place-items-center text-3xl font-black">✓</div>
+      <h1 class="text-2xl font-black text-luka-950">በጣም እናመሰግናለን!</h1>
+      <p class="text-sm text-slate-600 font-semibold">የእርስዎ አስተያየት አገልግሎታችንን የበለጠ እንድናሻሽል ይረዳናል።</p>
+      <div class="grid grid-cols-1 gap-2 pt-2">
+        <button type="button" onclick="resetStandaloneFeedback()" class="h-12 rounded-2xl brand-gradient text-luka-300 font-extrabold text-sm">ሌላ አስተያየት ላክ</button>
+        <a href="${escHtml(pageLink('customer'))}" class="h-12 rounded-2xl bg-luka-50 border border-slate-200 font-extrabold text-sm grid place-items-center text-luka-950">ወደ ሜኑ ተመለስ</a>
+      </div>
+    </div>`;
+    return;
+  }
+  const chips = ['በጣም ጣፋጭ ቡና', 'ፈጣን አገልግሎት', 'ንጹህ እና ምቹ ቦታ', 'ዋጋው ተመጣጣኝ ነው', 'መጠበቅ በዝቶብኛል'];
+  el.innerHTML = `
+    <div class="brand-gradient-dark text-white rounded-3xl p-6 text-center space-y-2 border border-luka-300/25 shadow-lg">
+      <img src="icon-192.png" alt="Luka Coffee" class="mx-auto w-14 h-14 rounded-2xl object-cover border border-luka-300/40" />
+      <p class="text-[11px] font-extrabold tracking-[0.2em] uppercase text-luka-300">Luka Coffee · Feedback</p>
+      <h1 class="text-2xl font-black">አስተያየትዎን ያጋሩን</h1>
+      <p class="text-xs text-luka-100/80 font-medium">አገልግሎታችንን እንዴት አገኙት? 1–5 ኮከብ ይስጡን።</p>
+    </div>
+    <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/70 space-y-4">
+      <div>
+        <label class="text-xs font-extrabold text-slate-600 block mb-1.5">ጠረጴዛ / አገልግሎት (አማራጭ)</label>
+        <select id="fb-table-select" onchange="fbTable=this.value" class="w-full h-11 rounded-xl px-3 bg-luka-50 border border-slate-200 font-bold text-sm">
+          <option value="Takeaway" ${fbTable === 'Takeaway' || !fbTable ? 'selected' : ''}>አጠቃላይ / Takeaway</option>
+          <option value="Delivery" ${fbTable === 'Delivery' ? 'selected' : ''}>ዲሊቨሪ (Delivery)</option>
+          ${CAFE_TABLES.map(t => `<option value="${t.id}" ${String(fbTable) === String(t.id) ? 'selected' : ''}>ጠረጴዛ #${t.id}</option>`).join('')}
+        </select>
+      </div>
+      <div class="text-center space-y-2">
+        <p class="text-xs font-extrabold text-slate-600">ደረጃ ይምረጡ</p>
+        <div class="flex justify-center gap-2">
+          ${[1, 2, 3, 4, 5].map(n => `<button type="button" onclick="setFbStars(${n})" aria-label="${n} stars" class="w-12 h-12 rounded-2xl text-3xl font-black transition ${n <= fbStars ? 'bg-amber-100 text-amber-500 scale-105' : 'bg-luka-50 text-slate-300'}">★</button>`).join('')}
+        </div>
+        <p class="text-xs font-bold ${fbStars ? 'text-luka-600' : 'text-slate-400'}">${fbStars ? `${fbStars} / 5 ተመርጧል` : 'ኮከብ ይንኩ'}</p>
+      </div>
+      <div class="flex flex-wrap gap-1.5">${chips.map(c => `<button type="button" onclick="addFbChip('${c}')" class="px-3 py-1.5 rounded-xl bg-luka-50 border border-slate-200 text-xs font-bold text-slate-700 hover:bg-luka-100">${c}</button>`).join('')}</div>
+      <textarea id="fb-comment" rows="3" placeholder="ተጨማሪ አስተያየትዎን እዚህ ይጻፉ (አማራጭ)..." class="w-full rounded-2xl p-3.5 bg-luka-50 border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-luka-300"></textarea>
+      <button type="button" onclick="submitStandaloneFeedback()" class="w-full h-13 py-3.5 rounded-2xl brand-gradient text-luka-300 font-black text-base shadow-lg">አስተያየት ላክ</button>
+    </div>`;
+}
+
 function applyRoute() {
   const h = decodeURIComponent(location.hash.slice(1));
-  const m = h.match(/^(customer|delivery|kitchen|barista|cashier|waiter|live|stock)(?:-t(\d+))?$/);
+  const m = h.match(/^(customer|delivery|download|feedback|kitchen|barista|cashier|waiter|live|stock)(?:-t(\d+))?$/);
   if (!m) return false;
   const delivery = m[1] === 'delivery';
   if (delivery) deliveryApp = true;
-  soloTab = delivery ? 'customer' : m[1]; document.body.classList.add('solo');
-  if (m[2]) customerTable = parseCustomerTableInput(m[2]);
-  const w = WINDOWS.find(x => x[0] === m[1]); if (w) document.title = `${w[1]} ${w[2]} · ሉካ ካፌ`;
+  soloTab = delivery ? 'customer' : m[1];
+  document.body.classList.add('solo');
+  if (m[2]) {
+    if (m[1] === 'feedback') fbTable = String(parseCustomerTableInput(m[2]));
+    else customerTable = parseCustomerTableInput(m[2]);
+  }
+  const w = WINDOWS.find(x => x[0] === m[1]); if (w) document.title = `${w[2]} · ሉካ ካፌ`;
   switchTab(soloTab);
   if (delivery) { if (delivInfo.name && normPhone(delivInfo.phone)) { customerTable = 'Delivery'; renderCustomerView(); } else setTimeout(openDeliveryStart, 350); }
   return true;
@@ -5298,6 +5721,8 @@ function renderAllViews() {
   else if (currentTab === 'waiter') renderWaiter();
   else if (currentTab === 'live') renderLive();
   else if (currentTab === 'stock') renderStock();
+  else if (currentTab === 'download') renderDownloadStandalone();
+  else if (currentTab === 'feedback') renderFeedbackStandalone();
   if (currentTab === 'customer') refreshHeroIfChanged();
   tickTimers();
 }
