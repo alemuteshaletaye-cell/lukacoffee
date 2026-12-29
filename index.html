@@ -835,7 +835,7 @@
     </div>
   </div>
 
-  <div id="modal-delivery" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="modal-delivery" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
       <div class="brand-gradient text-white p-4 flex items-center justify-between"><h3 class="font-extrabold text-lg flex items-center gap-2"><span class="emo-tile">🛵</span>ሉካ ዲሊቨሪ</h3><button onclick="toggleModal('modal-delivery', false)" class="text-white text-xl font-bold">✕</button></div>
       <div class="p-5 overflow-y-auto flex-1 space-y-3 text-sm">
@@ -1015,7 +1015,7 @@ function applyRemote(remote) {
   const loy = { ...(remote.loyalty || {}) }; if (!real) demoPhones.forEach(p => delete loy[p]);
   sharedState = {
     ...b, ...remote, schema: 3,
-    menu: menuOk && toArr(remote.menu).length ? toArr(remote.menu) : b.menu,
+    menu: menuOk && toArr(remote.menu).length ? toArr(remote.menu).map(m => m && m.img ? { ...m, img: normAssetUrl(m.img) } : m) : b.menu,
     orders: toArr(remote.orders).map(o => ({ ...o, items: toArr(o.items), pendingItems: toArr(o.pendingItems), phones: toArr(o.phones) })),
     alerts: toArr(remote.alerts),
     hiddenItemIds: menuOk ? toArr(remote.hiddenItemIds) : b.hiddenItemIds,
@@ -1023,8 +1023,8 @@ function applyRemote(remote) {
     waiters: normWaiters(toArr(remote.waiters, b.waiters)),
     riders: toArr(remote.riders),
     heroCfg: remote.heroCfg && remote.heroCfg.v >= 4
-      ? { v: remote.heroCfg.v, slides: toArr(remote.heroCfg.slides) }
-      : { v: 4, slides: [...b.heroCfg.slides, ...toArr(remote.heroCfg && remote.heroCfg.slides).filter(s => s && !s.builtin)] },
+      ? { v: remote.heroCfg.v, slides: toArr(remote.heroCfg.slides).map(s => s ? { ...s, video: normAssetUrl(s.video), poster: normAssetUrl(s.poster), plate: normAssetUrl(s.plate) } : s) }
+      : { v: 4, slides: [...b.heroCfg.slides, ...toArr(remote.heroCfg && remote.heroCfg.slides).filter(s => s && !s.builtin).map(s => ({ ...s, video: normAssetUrl(s.video), poster: normAssetUrl(s.poster), plate: normAssetUrl(s.plate) }))] },
     heroImages: remote.heroImages || {},
     itemImages: menuOk ? (remote.itemImages || {}) : b.itemImages,
     paymentAccounts: (pa => (pa.telebirrNum === '0981135201' ? { ...pa, telebirrNum: '0911438596' } : pa))({ ...b.paymentAccounts, ...(remote.paymentAccounts || {}) }),
@@ -1200,27 +1200,36 @@ function makeMenuIllustration(bg1, bg2, kind) {
     }
 const LUKA_CHECHEBSA_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><defs><radialGradient id="r" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#3a2416"/><stop offset="1" stop-color="#1a110b"/></radialGradient></defs><rect width="1280" height="720" fill="url(#r)"/><ellipse cx="640" cy="455" rx="310" ry="80" fill="rgba(0,0,0,.4)"/><ellipse cx="640" cy="420" rx="295" ry="86" fill="#f3ece2" stroke="#cf9e61" stroke-width="5"/><ellipse cx="640" cy="406" rx="235" ry="60" fill="#7a3210"/><g fill="#a8461a"><path d="M520 390q22-20 48-5q10 18-15 27q-29 4-33-22z"/><path d="M600 372q25-16 50 0q6 20-20 25q-26 2-30-25z"/><path d="M690 384q24-18 48-2q8 20-18 26q-28 3-30-24z"/><path d="M560 420q22-14 46 2q4 18-20 22q-24 0-26-24z"/><path d="M660 418q26-14 48 4q2 18-22 20q-26-2-26-24z"/><path d="M745 410q20-12 40 4q0 16-20 18q-22-2-20-22z"/></g><path d="M470 385C560 350 620 430 705 385S830 352 810 405" stroke="#f0bd4f" stroke-width="8" fill="none" stroke-linecap="round" opacity=".92"/><g fill="#c0261b"><circle cx="585" cy="400" r="3"/><circle cx="640" cy="392" r="3"/><circle cx="700" cy="410" r="3"/><circle cx="615" cy="425" r="3"/><circle cx="735" cy="392" r="3"/></g><ellipse cx="905" cy="430" rx="52" ry="16" fill="#f3ece2" stroke="#cf9e61" stroke-width="3"/><ellipse cx="905" cy="424" rx="40" ry="10" fill="#f6c64a"/></svg>`)}`;
 
+function normAssetUrl(u) {
+  const s = String(u || '').trim();
+  if (!s) return '';
+  if (/^(https?:|data:|blob:)/i.test(s)) return s;
+  if (/^\/?assets\/aistudio\//i.test(s)) return './public/' + s.replace(/^\/+/, '');
+  if (/^\/?public\/assets\/aistudio\//i.test(s)) return './' + s.replace(/^\/+/, '');
+  if (/^\/?src\/assets\/images\//i.test(s)) return './' + s.replace(/^\/+/, '');
+  return s;
+}
 const HERO_IMG = f => imgUrl(f, 1920);
 // 3 signature real-video cinematic slides: Ethiopian Jebena Buna, Machine Macchiato, Special Burger
 const HERO_SLIDES = [
   { id:'jebena-buna', menuId:'m1', chips:['m1','m8'], catFilter:'coffee', stage:'#060911', ink:'#f8f6f2', muted:'#dfd5c5', pill:'#e0b26f', fill:'#cf9e61', fillInk:'#060911', bottomTheme:'has-dark-bottom', fit:'cover', tone:'dark', fx:'none',
     tagAm:'የኢትዮጵያ ቅርስ · 01', tagEn:'ETHIOPIAN HERITAGE · 01', headAm:['የኢትዮጵያ','ጀበና ቡና'], headEn:['Ethiopian','Jebena Buna'],
     bodyAm:'ከይርጋጨፌ እና ሲዳማ የተመረጠ ትኩስ የተቆላ ቡና — ከጥቁር ጀበና በቀጥታ ወደ ሲኒ እየተቀዳ የሚወጣ መዓዛ።', bodyEn:'Freshly roasted Yirgacheffe & Sidama poured straight from a traditional black clay jebena into your sini.',
-    plate:'/src/assets/images/hero_jebena_pour_1798449464981.jpg', poster:'/src/assets/images/hero_jebena_pour_1798449464981.jpg', video:'/assets/aistudio/coffee_a241aca3.mp4' },
+    plate:'./src/assets/images/hero_jebena_pour_1798449464981.jpg', poster:'./src/assets/images/hero_jebena_pour_1798449464981.jpg', video:'./public/assets/aistudio/coffee_a241aca3.mp4' },
   { id:'machine-macchiato', menuId:'m2', chips:['m2','m3'], catFilter:'coffee', stage:'#07080d', ink:'#f8f6f2', muted:'#dfd5c5', pill:'#e0b26f', fill:'#cf9e61', fillInk:'#060911', bottomTheme:'has-dark-bottom', fit:'cover', tone:'dark', fx:'none',
     tagAm:'የባሪስታ ልዩ · 02', tagEn:'BARISTA SIGNATURE · 02', headAm:['የማሽን','ማኪያቶ'], headEn:['Machine','Macchiato'],
     bodyAm:'ትኩስ ድርብ ኤስፕሬሶ ከማሽን እየተቀዳ ከለስላሳ ወተት ጋር ሲዋሃድ — ለስላሳ አረፋና ወርቃማ ክሬማ።', bodyEn:'Double-shot espresso pouring hot into velvety steamed milk, swirling into crisp golden layers.',
-    plate:'/src/assets/images/hero_macchiato_pour_1798449466168.jpg', poster:'/src/assets/images/hero_macchiato_pour_1798449466168.jpg', video:'/assets/aistudio/machito_c129b6b1.mp4' },
+    plate:'./src/assets/images/hero_macchiato_pour_1798449466168.jpg', poster:'./src/assets/images/hero_macchiato_pour_1798449466168.jpg', video:'./public/assets/aistudio/machito_c129b6b1.mp4' },
   { id:'special-burger', menuId:'m29', chips:['m29','m30'], catFilter:'breakfast', stage:'#090807', ink:'#f8f6f2', muted:'#dfd5c5', pill:'#e0b26f', fill:'#cf9e61', fillInk:'#060911', bottomTheme:'has-dark-bottom', fit:'cover', tone:'dark', fx:'none',
     tagAm:'የሉካ ኪችን · 03', tagEn:'LUKA KITCHEN · 03', headAm:['ስፔሻል','በርገር'], headEn:['Special','Burger'],
     bodyAm:'በእሳት የተጠበሰ ድርብ የበሬ ስጋ፣ የቀለጠ አይብ፣ ትኩስ አትክልት እና ልዩ ሶስ ከጥርት ያለ ድንች ጋር።', bodyEn:'Double flame-seared beef patties draped in melted cheddar, toasted brioche, fresh greens, and crispy fries.',
-    plate:'/src/assets/images/hero_burger_melt_1798449466354.jpg', poster:'/src/assets/images/hero_burger_melt_1798449466354.jpg', video:'/assets/aistudio/burger_4764bb33.mp4' }
+    plate:'./src/assets/images/hero_burger_melt_1798449466354.jpg', poster:'./src/assets/images/hero_burger_melt_1798449466354.jpg', video:'./public/assets/aistudio/burger_4764bb33.mp4' }
 ];
 
 const DEFAULT_HERO = HERO_SLIDES.slice();
 const DEFAULT_MENU = [
-  { id:'m1', sub:'coffee', cat:'drink', fasting:true, price:80, am:"የኢትዮጵያ ቡና በሲኒ", en:"Ethiopian Sini Coffee", img:'/src/assets/images/hero_jebena_sini_1798449465269.jpg', ing:"100% የተቆላ የይርጋጨፌ ቡና እና የተጣራ ውሃ", min:"ፖታሲየም (Potassium)፣ ማግኒዥየም፣ ቫይታሚን B3", ben:"ንቃትን ይጨምራል፣ አንቲኦክሲዳንት ይዟል", alg:"ካፌይን (Caffeine)" },
-  { id:'m2', sub:'coffee', cat:'drink', fasting:false, price:120, am:"ማኪያቶ በብርጭቆ", en:"Glass Macchiato", img:'/src/assets/images/hero_macchiato_layers_1798449466994.jpg', ing:"ድርብ ኤስፕሬሶ ቡና እና ትኩስ የላም ወተት", min:"ካልሲየም (Calcium)፣ ፎስፈረስ፣ ፖታሲየም", ben:"ለአጥንት ጥንካሬ እና ፈጣን ሃይል ይረዳል", alg:"ወተት (Dairy)፣ ካፌይን" },
+  { id:'m1', sub:'coffee', cat:'drink', fasting:true, price:80, am:"የኢትዮጵያ ቡና በሲኒ", en:"Ethiopian Sini Coffee", img:'./src/assets/images/hero_jebena_sini_1798449465269.jpg', ing:"100% የተቆላ የይርጋጨፌ ቡና እና የተጣራ ውሃ", min:"ፖታሲየም (Potassium)፣ ማግኒዥየም፣ ቫይታሚን B3", ben:"ንቃትን ይጨምራል፣ አንቲኦክሲዳንት ይዟል", alg:"ካፌይን (Caffeine)" },
+  { id:'m2', sub:'coffee', cat:'drink', fasting:false, price:120, am:"ማኪያቶ በብርጭቆ", en:"Glass Macchiato", img:'./src/assets/images/hero_macchiato_layers_1798449466994.jpg', ing:"ድርብ ኤስፕሬሶ ቡና እና ትኩስ የላም ወተት", min:"ካልሲየም (Calcium)፣ ፎስፈረስ፣ ፖታሲየም", ben:"ለአጥንት ጥንካሬ እና ፈጣን ሃይል ይረዳል", alg:"ወተት (Dairy)፣ ካፌይን" },
   { id:'m3', sub:'coffee', cat:'drink', fasting:false, price:150, am:"ስፔሻል ካፑቺኖ", en:"Special Cappuccino", img:makeMenuIllustration("#2c1810", "#5c3320", "sini"), ing:"ኤስፕሬሶ፣ ወፍራም የወተት አረፋ እና ቀረፋ", min:"ካልሲየም፣ ሪቦፍላቪን (B2)፣ ዚንክ", ben:"የአእምሮ ትኩረትን እና ሃይልን ያሳድጋል", alg:"ወተት (Dairy)፣ ካፌይን" },
   { id:'m4', sub:'coffee', cat:'drink', fasting:false, price:160, am:"ካራሜል ማኪያቶ", en:"Ice Caramel Macchiato", img:imgUrl('hf_20261207_100911_51b2fc42-b0ba-407a-9eeb-28b15bf816d4.png', 800), ing:"ኤስፕሬሶ፣ ወተት፣ የካራሜል ሶስ እና በረዶ", min:"ካልሲየም፣ ፖታሲየም፣ ማግኒዥየም", ben:"መንፈስን ያድሳል፣ ፈጣን ጉልበት ይሰጣል", alg:"ወተት (Dairy)፣ ካፌይን" },
   { id:'m5', sub:'tea', cat:'drink', fasting:true, price:60, am:"ጥቁር ሻይ በቅመም", en:"Spiced Black & Hibiscus Tea", img:imgUrl('hf_20261207_100950_60a756f6-7fc8-4ccd-9cbd-0de684c1e8c1.png', 800), ing:"የክርክራ አበባ፣ ጥቁር ሻይ ቅጠል፣ ቀረፋና ቁርንፉድ", min:"ማንጋኒዝ (Manganese)፣ ቫይታሚን C፣ ብረት", ben:"የደም ዝውውርን ያሻሽላል፣ በሽታ የመከላከል አቅም ይጨምራል", alg:"የለም (Allergen-Free)" },
@@ -1247,7 +1256,7 @@ const DEFAULT_MENU = [
   { id:'m26', sub:'breakfast', cat:'food', fasting:false, price:210, am:"ስፔሻል ኦምሌት (Omelette)", en:"Cheese & Veggie Omelette", img:makeMenuIllustration("#eab308", "#854d0e", "food"), ing:"3 እንቁላል፣ ቃሪያ፣ ቲማቲም እና አይብ", min:"ፕሮቲን፣ ካልሲየም፣ ቫይታሚን D", ben:"ከፍተኛ ፕሮቲን ያለው ቁርስ", alg:"እንቁላል፣ ወተት" },
   { id:'m27', sub:'breakfast', cat:'food', fasting:false, price:260, am:"ፈጢራ በእንቁላል እና ማር", en:"Special Egg & Honey Fetira", img:makeMenuIllustration("#a16207", "#422006", "food"), ing:"ስስ ቂጣ፣ እንቁላል፣ ቅቤ እና ማር", min:"ፕሮቲን፣ ካርቦሃይድሬት፣ ብረት", ben:"ለረጅም ሰዓት ጉልበት የሚሰጥ", alg:"ግሉተን፣ እንቁላል፣ ቅቤ" },
   { id:'m28', sub:'breakfast', cat:'food', fasting:true, price:220, am:"የጾም ፓስታ በአትክልት", en:"Fasting Vegetable Pasta", img:makeMenuIllustration("#b91c1c", "#7f1d1d", "food"), ing:"ፓስታ፣ ትኩስ የቲማቲም ሶስ፣ ካሮት እና ቃሪያ", min:"ላይኮፒን (Lycopene)፣ ቫይታሚን C፣ ብረት", ben:"ለልብ ጤና እና ጉልበት ጠቃሚ", alg:"ግሉተን" },
-  { id:'m29', sub:'breakfast', cat:'food', fasting:false, price:360, am:"ስፔሻል በርገር (Luka Burger)", en:"Luka Signature Beef Burger", img:'/src/assets/images/hero_burger_closeup_1798449467656.jpg', ing:"የበሬ ስጋ፣ ዳቦ፣ አይብ፣ ቲማቲም እና ልዩ ሶስ", min:"ፕሮቲን፣ ብረት፣ ዚንክ፣ ቫይታሚን B12", ben:"ከፍተኛ የፕሮቲን እና የብረት ምንጭ", alg:"ግሉተን፣ ወተት" },
+  { id:'m29', sub:'breakfast', cat:'food', fasting:false, price:360, am:"ስፔሻል በርገር (Luka Burger)", en:"Luka Signature Beef Burger", img:'./src/assets/images/hero_burger_closeup_1798449467656.jpg', ing:"የበሬ ስጋ፣ ዳቦ፣ አይብ፣ ቲማቲም እና ልዩ ሶስ", min:"ፕሮቲን፣ ብረት፣ ዚንክ፣ ቫይታሚን B12", ben:"ከፍተኛ የፕሮቲን እና የብረት ምንጭ", alg:"ግሉተን፣ ወተት" },
   { id:'m30', sub:'breakfast', cat:'food', fasting:true, price:150, am:"ፍሬንች ፍራይስ (French Fries)", en:"Crispy French Fries", img:makeMenuIllustration("#f59e0b", "#b45309", "food"), ing:"ትኩስ የተጠበሰ ድንች እና ትንሽ ጨው", min:"ፖታሲየም፣ ቫይታሚን C፣ ቫይታሚን B6", ben:"ፈጣን ሃይል እና ከመጠጥ ጋር ተስማሚ", alg:"የለም" }
 ];
 
@@ -1647,7 +1656,17 @@ function initHeroSlider() {
       };
       ['playing', 'loadeddata', 'canplay'].forEach(ev => vid.addEventListener(ev, markOn));
       vid.addEventListener('ended', () => { if (idx === currentSlide) scheduleNextSlide(500); });
-      vid.addEventListener('error', () => { vid.style.display = 'none'; });
+      vid.addEventListener('error', () => {
+        const cur = vid.getAttribute('src') || '';
+        if (!vid.dataset.altTried && /^\.\/public\/assets\/aistudio\//i.test(cur)) {
+          vid.dataset.altTried = '1';
+          vid.src = cur.replace(/^\.\/public\//i, './');
+          vid.load();
+          vid.play().catch(() => {});
+          return;
+        }
+        vid.style.display = 'none';
+      });
       if (vid.readyState >= 2) markOn();
     }
     host.appendChild(el);
@@ -2223,6 +2242,7 @@ async function searchPlace() {
 function pickPlace(lat, lng) { document.getElementById('deliv-results').innerHTML = ''; setDelivPoint(+lat, +lng, true); if (dmap) dmap.setView([+lat, +lng], 17); }
 
 function openDeliveryStart() {
+  document.getElementById('holiday-overlay')?.classList.add('hidden');
   ['name', 'phone', 'address'].forEach(k => { const e = document.getElementById('deliv-' + k); if (e) e.value = delivInfo[k] || ''; });
   addrAuto = !delivInfo.address; delivDraft = { lat: delivInfo.lat ?? null, lng: delivInfo.lng ?? null };
   renderInstallButtons(); renderAllPaymentCopyBoxes(); toggleModal('modal-delivery', true);
@@ -3240,7 +3260,11 @@ function renderHolidayUI(forceShowCard) {
   }
   let dismissed = false;
   try { dismissed = sessionStorage.getItem(holidayDismissKey(h)) === '1'; } catch (_) {}
-  const shouldOpen = forceShowCard === true || (showCard && !dismissed && currentTab === 'customer');
+  const modalBusy = ['modal-delivery', 'modal-cart', 'modal-special', 'modal-wheel', 'modal-install', 'modal-shot', 'modal-reports'].some(id => {
+    const m = document.getElementById(id); return m && !m.classList.contains('hidden');
+  });
+  const deliverySetup = deliveryApp && !(delivInfo && delivInfo.name && normPhone(delivInfo.phone));
+  const shouldOpen = forceShowCard === true || (showCard && !dismissed && currentTab === 'customer' && !modalBusy && !deliverySetup);
   if (shouldOpen) {
     const sparks = h.particles !== false
       ? `<div class="lk-hol-sparks" aria-hidden="true">${[8,18,29,41,54,67,79,90].map((l, i) => `<i style="left:${l}%;animation-delay:${(i * 0.55).toFixed(2)}s;animation-duration:${(4 + (i % 3) * 0.8).toFixed(1)}s"></i>`).join('')}</div>`
@@ -4570,9 +4594,9 @@ function renderLinks() {
       </div>`).join('')}</div>
     <div class="flex flex-wrap items-center gap-2 bg-luka-50 rounded-2xl p-3">
       <span class="font-extrabold text-sm">🪑 ለጠረጴዛ QR ሊንክ:</span>
-      <select id="qr-table" class="h-10 rounded-xl px-2 font-bold bg-white border border-slate-200">${CAFE_TABLES.map(t => `<option value="${t.id}">ጠረጴዛ #${t.id}</option>`).join('')}</select>
+      <select id="qr-table" onchange="const a=document.getElementById('qr-open-link');if(a)a.href=pageLink('customer-t'+this.value)" class="h-10 rounded-xl px-2 font-bold bg-white border border-slate-200">${CAFE_TABLES.map(t => `<option value="${t.id}">ጠረጴዛ #${t.id}</option>`).join('')}</select>
       <button onclick="copyTextValue(pageLink('customer-t'+document.getElementById('qr-table').value),'የጠረጴዛ ሊንክ',this)" class="${btn} bg-white border border-slate-200">📋 ቅዳ</button>
-      <button onclick="window.open(pageLink('customer-t'+document.getElementById('qr-table').value),'_blank')" class="${btn} brand-gradient text-luka-300">↗️ ክፈት</button>
+      <a id="qr-open-link" href="${escHtml(pageLink('customer-t1'))}" target="_blank" rel="noopener" class="${btn} brand-gradient text-luka-300">↗️ ክፈት</a>
     </div></div>`;
 }
 function applyRoute() {
@@ -4580,11 +4604,12 @@ function applyRoute() {
   const m = h.match(/^(customer|delivery|kitchen|barista|cashier|waiter|live|stock)(?:-t(\d+))?$/);
   if (!m) return false;
   const delivery = m[1] === 'delivery';
+  if (delivery) deliveryApp = true;
   soloTab = delivery ? 'customer' : m[1]; document.body.classList.add('solo');
   if (m[2]) customerTable = parseCustomerTableInput(m[2]);
   const w = WINDOWS.find(x => x[0] === m[1]); if (w) document.title = `${w[1]} ${w[2]} · ሉካ ካፌ`;
   switchTab(soloTab);
-  if (delivery) { deliveryApp = true; if (delivInfo.name && normPhone(delivInfo.phone)) { customerTable = 'Delivery'; renderCustomerView(); } else setTimeout(openDeliveryStart, 400); }
+  if (delivery) { if (delivInfo.name && normPhone(delivInfo.phone)) { customerTable = 'Delivery'; renderCustomerView(); } else setTimeout(openDeliveryStart, 350); }
   return true;
 }
 window.addEventListener('hashchange', () => location.reload());
@@ -5019,7 +5044,7 @@ function buildHeroSlides() {
     if (c.enabled === false) return;
     if (c.builtin) {
       const def = HERO_SLIDES.find(x => x.id === c.id);
-      out.push({ ...(def || {}), ...c, video: (def && def.video) || c.video || '', poster: (def && def.poster) || c.poster || '', plate: (def && def.plate) || c.plate || '', chips: c.chips || (def && def.chips) || [c.menuId] });
+      out.push({ ...(def || {}), ...c, video: normAssetUrl((def && def.video) || c.video || ''), poster: normAssetUrl((def && def.poster) || c.poster || ''), plate: normAssetUrl((def && def.plate) || c.plate || ''), chips: c.chips || (def && def.chips) || [c.menuId] });
       return;
     }
     const m = menu.find(x => x.id === c.menuId), plate = imgs[c.id];
@@ -5029,7 +5054,7 @@ function buildHeroSlides() {
       stage: c.bg || (dark ? '#06090f' : '#f4f1ea'), ink: dark ? '#f8f6f2' : '#060911', muted: dark ? '#e2e8f0' : '#1e293b', pill: dark ? '#e0b26f' : '#8a5d28',
       fill: dark ? '#cf9e61' : '#060911', fillInk: dark ? '#060911' : '#cf9e61', bottomTheme: dark ? 'has-dark-bottom' : 'has-light-bottom',
       tagAm: c.tagAm || 'የሉካ ልዩ ሜኑ', tagEn: c.tagEn || 'LUKA SPECIAL', headAm: cleanName(m.am), headEn: cleanName(m.en),
-      bodyAm: c.bodyAm || m.ben || m.ing, bodyEn: c.bodyEn || m.ing || m.ben, plate: plate || '', video: c.video || '', fit: 'cover',
+      bodyAm: c.bodyAm || m.ben || m.ing, bodyEn: c.bodyEn || m.ing || m.ben, plate: normAssetUrl(plate || ''), video: normAssetUrl(c.video || ''), fit: 'cover',
       fx: c.fx || 'smoke', fxX: c.fxX ?? 50, fxY: c.fxY ?? 55, tone: dark ? 'dark' : 'light' });
   });
   return out.length ? out : [FALLBACK_SLIDE];

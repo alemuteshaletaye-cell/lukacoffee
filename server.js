@@ -54,6 +54,9 @@ app.use(
         res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
       } else if (filePath.endsWith('sw.js')) {
         res.setHeader('Cache-Control', 'no-cache');
+      } else if (/\.(mp4|webm|mov|m4v)$/i.test(filePath)) {
+        res.setHeader('Accept-Ranges', 'bytes');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
       }
     },
   }),
