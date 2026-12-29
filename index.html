@@ -1037,9 +1037,14 @@ function applyRemote(remote) {
     ratings: toArr(remote.ratings),
     waiters: normWaiters(toArr(remote.waiters, b.waiters)),
     riders: toArr(remote.riders),
-    heroCfg: remote.heroCfg && remote.heroCfg.v >= 4
-      ? { v: remote.heroCfg.v, slides: toArr(remote.heroCfg.slides).map(s => s ? { ...s, video: normAssetUrl(s.video), poster: normAssetUrl(s.poster), plate: normAssetUrl(s.plate) } : s) }
-      : { v: 4, slides: [...b.heroCfg.slides, ...toArr(remote.heroCfg && remote.heroCfg.slides).filter(s => s && !s.builtin).map(s => ({ ...s, video: normAssetUrl(s.video), poster: normAssetUrl(s.poster), plate: normAssetUrl(s.plate) }))] },
+    heroCfg: (h => {
+      const incoming = h ? toArr(h.slides) : [];
+      const hasCurrentBuiltin = incoming.some(s => s && (s.id === 'jebena-buna' || s.id === 'machine-macchiato' || s.id === 'special-burger'));
+      if (h && h.v >= 4 && hasCurrentBuiltin) {
+        return { v: h.v, slides: incoming.map(s => s ? { ...s, video: normAssetUrl(s.video), poster: normAssetUrl(s.poster), plate: normAssetUrl(s.plate) } : s) };
+      }
+      return { v: 4, slides: [...b.heroCfg.slides, ...incoming.filter(s => s && !s.builtin).map(s => ({ ...s, video: normAssetUrl(s.video), poster: normAssetUrl(s.poster), plate: normAssetUrl(s.plate) }))] };
+    })(remote.heroCfg),
     heroImages: remote.heroImages || {},
     itemImages: menuOk ? (remote.itemImages || {}) : b.itemImages,
     paymentAccounts: (pa => (pa.telebirrNum === '0981135201' ? { ...pa, telebirrNum: '0911438596' } : pa))({ ...b.paymentAccounts, ...(remote.paymentAccounts || {}) }),
@@ -1640,7 +1645,7 @@ function initHeroSlider() {
       <div class="lk-art ${s.fit === 'cover' || hasReel ? 'cover' : ''} ${hasReel ? 'has-reel' : (s.fit === 'cover' && !s.video && s.fx !== 'none' ? 'ken' : '')} ${s.fx === 'shine' ? 'fx-shine' : ''}">
         ${s.plate ? `<img class="lk-frame-a" referrerpolicy="no-referrer" src="${s.plate}" alt="${alt}" />` : (s.video ? `<div style="position:absolute;inset:0;background:${s.stage}"></div>` : '<div style="position:absolute;inset:0;background:radial-gradient(900px 500px at 70% 20%,rgba(207,158,97,.28),transparent 60%),linear-gradient(160deg,#121826,#060911)"></div>')}
         ${hasReel ? `<img class="lk-frame-b" referrerpolicy="no-referrer" src="${s.plateB}" alt="${alt}" />` : ''}
-        ${s.video ? `<video src="${s.video}" ${s.poster ? `poster="${s.poster}"` : ''} autoplay muted playsinline webkit-playsinline preload="auto"></video>` : ''}
+        ${s.video ? `<video src="${s.video}" data-orig-src="${s.video}" ${s.poster ? `poster="${s.poster}"` : ''} autoplay muted playsinline webkit-playsinline preload="auto"></video>` : ''}
         ${motion}
       </div>
       <div class="lk-copy">
@@ -1657,10 +1662,13 @@ function initHeroSlider() {
     if (vid) {
       vid.muted = true;
       vid.defaultMuted = true;
+      vid.setAttribute('muted', '');
       vid.playsInline = true;
       vid.setAttribute('playsinline', '');
       vid.setAttribute('webkit-playsinline', '');
       const markOn = () => {
+        delete vid.dataset.dead;
+        vid.style.display = '';
         vid.style.opacity = '1';
         const art = el.querySelector('.lk-art');
         if (art) art.classList.add('video-on');
@@ -1672,14 +1680,22 @@ function initHeroSlider() {
       ['playing', 'loadeddata', 'canplay'].forEach(ev => vid.addEventListener(ev, markOn));
       vid.addEventListener('ended', () => { if (idx === currentSlide) scheduleNextSlide(500); });
       vid.addEventListener('error', () => {
-        const cur = vid.getAttribute('src') || '';
-        if (!vid.dataset.altTried && /^\.\/public\/assets\/aistudio\//i.test(cur)) {
+        const orig = vid.dataset.origSrc || vid.getAttribute('src') || '';
+        const errCode = vid.error ? vid.error.code : 0;
+        if (!vid.dataset.retried && errCode === 2) {
+          vid.dataset.retried = '1';
+          setTimeout(() => { if (vid.isConnected) { vid.src = orig; vid.load(); vid.play().catch(() => {}); } }, 1200);
+          return;
+        }
+        if (!vid.dataset.altTried && /^\.\/public\/assets\/aistudio\//i.test(orig)) {
           vid.dataset.altTried = '1';
-          vid.src = cur.replace(/^\.\/public\//i, './');
+          vid.src = orig.replace(/^\.\/public\//i, './');
           vid.load();
           vid.play().catch(() => {});
           return;
         }
+        vid.dataset.dead = '1';
+        vid.src = orig;
         vid.style.display = 'none';
       });
       if (vid.readyState >= 2) markOn();
@@ -1695,14 +1711,16 @@ function initHeroSlider() {
   });
   activateSlideMedia(currentSlide);
 
-  // Mobile low-power/strict autoplay fallback: resume active hero video on first user tap
-  const retryActiveVideo = () => {
-    if (currentTab !== 'customer') return;
-    const v = document.querySelector('#lkSlidesHost .lk-slide.is-active video');
-    if (v && v.paused && v.style.display !== 'none') { v.muted = true; v.play().catch(() => {}); }
-  };
-  document.addEventListener('pointerdown', retryActiveVideo, { passive: true, once: true });
-  document.addEventListener('touchstart', retryActiveVideo, { passive: true, once: true });
+  // Mobile low-power/strict autoplay fallback: resume active hero video on user tap until playing
+  if (!heroListenersBound) {
+    const retryActiveVideo = () => {
+      if (currentTab !== 'customer') return;
+      const v = document.querySelector('#lkSlidesHost .lk-slide.is-active video');
+      if (v && v.paused && !v.dataset.dead) { v.muted = true; v.style.display = ''; v.play().catch(() => {}); }
+    };
+    document.addEventListener('pointerdown', retryActiveVideo, { passive: true });
+    document.addEventListener('touchstart', retryActiveVideo, { passive: true });
+  }
 
   if (heroListenersBound) return;
   heroListenersBound = true;
@@ -1765,11 +1783,13 @@ function activateSlideMedia(idx) {
     if (copy) { copy.style.transform = ''; copy.style.opacity = ''; }
     const vid = el.querySelector('video');
     if (vid) {
-      if (i === idx && vid.style.display !== 'none') {
+      if (i === idx && !vid.dataset.dead) {
         hasVideo = true;
+        vid.style.display = '';
         vid.muted = true;
         vid.defaultMuted = true;
-        try { vid.currentTime = 0; } catch (_) {}
+        vid.setAttribute('muted', '');
+        if (vid.readyState >= 1 && vid.currentTime > 0.15) { try { vid.currentTime = 0; } catch (_) {} }
         const p = vid.play();
         if (p && typeof p.catch === 'function') p.catch(() => {
           vid.style.opacity = '1';
