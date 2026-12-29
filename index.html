@@ -300,13 +300,13 @@
         <button onclick="homeGoPoints()" class="dock-btn min-h-[60px] flex flex-col items-center justify-center gap-1.5 rounded-xl py-2 px-1 hover:bg-luka-50 active:scale-95 transition"><span class="dock-emo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span><span class="text-[11px] sm:text-xs font-extrabold text-luka-950" data-i18n="dock_points">ነጥቤ</span></button>
       </div>
 
-      <!-- Delivery: full-width on its own, call button below it, then special -->
-      <button type="button" onclick="openDeliveryStart()" class="mt-4 w-full brand-gradient hover:opacity-95 text-white rounded-2xl px-5 py-5 shadow-lg flex items-center justify-between gap-3 transition group">
+      <!-- Takeaway order entry (hidden when customer scans a specific table QR) -->
+      <button id="home-deliv-cta" type="button" onclick="openDeliveryStart()" class="mt-4 w-full brand-gradient hover:opacity-95 text-white rounded-2xl px-5 py-5 shadow-lg flex items-center justify-between gap-3 transition group">
         <span class="flex items-center gap-4 min-w-0 text-left">
-          <span class="w-12 h-12 rounded-2xl brand-gradient-gold flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"><svg class="w-6 h-6 text-luka-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg></span>
+          <span class="w-12 h-12 rounded-2xl brand-gradient-gold flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"><svg class="w-6 h-6 text-luka-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
           <span class="min-w-0">
-            <span class="block text-base sm:text-lg font-extrabold leading-tight" data-i18n="deliv_title">የቤት ዲሊቨሪ እዘዝ (Luka Delivery)</span>
-            <span class="block text-xs text-luka-300/90 font-medium" data-i18n="deliv_sub">ከጠረጴዛ ትዕዛዝ ውጪ በቀጥታ ወደ ቤትዎ ይዘዙ</span>
+            <span class="block text-base sm:text-lg font-extrabold leading-tight" data-i18n="deliv_title">ቴካዌይ እዘዝ (Takeaway)</span>
+            <span class="block text-xs text-luka-300/90 font-medium" data-i18n="deliv_sub">ያለ ጠረጴዛ ትዕዛዝ — አስተናጋጅ ሲያረጋግጥ ይዘጋጃል</span>
           </span>
         </span>
         <span class="bg-white/10 text-luka-300 text-sm font-extrabold px-3.5 py-2 rounded-xl shrink-0" data-i18n="deliv_cta">እዘዝ →</span>
@@ -745,6 +745,11 @@
         <div id="w-list" class="grid sm:grid-cols-2 gap-2.5"></div>
       </div>
       <div class="space-y-3">
+        <div id="w-takeaway-wrap" class="hidden bg-white rounded-2xl p-4 shadow-sm border-2 border-amber-400">
+          <h3 class="text-base font-extrabold text-luka-950 mb-1">⏳ የቴካዌይ ማረጋገጫ የሚጠብቁ</h3>
+          <p class="text-[11px] text-slate-600 mb-2">እነዚህ ትዕዛዞች እርስዎ ሲያረጋግጡ ብቻ ወደ ኪችን እና ባሪስታ ይላካሉ።</p>
+          <div id="w-takeaway-pending" class="space-y-2 text-xs"></div>
+        </div>
         <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-200">
           <h3 class="text-base font-extrabold text-luka-950 mb-1">ለማድረስ ዝግጁ</h3>
           <p class="text-[11px] text-slate-500 mb-2">“ወስጃለሁ / ደርሷል” ሲሉ ስምዎን እና ፓስወርድዎን ያስገቡ — መረጃው ለካሸር እና ለቀጥታ ክትትል ይደርሳል።</p>
@@ -858,9 +863,9 @@
 
   <div id="modal-delivery" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="brand-gradient text-white p-4 flex items-center justify-between"><h3 class="font-extrabold text-lg flex items-center gap-2"><span class="emo-tile">🛵</span>ሉካ ዲሊቨሪ</h3><button onclick="toggleModal('modal-delivery', false)" class="text-white text-xl font-bold">✕</button></div>
+      <div class="brand-gradient text-white p-4 flex items-center justify-between"><h3 class="font-extrabold text-lg flex items-center gap-2"><span class="emo-tile">🛍️</span>ሉካ ቴካዌይ ማዘዣ</h3><button onclick="toggleModal('modal-delivery', false)" class="text-white text-xl font-bold">✕</button></div>
       <div class="p-5 overflow-y-auto flex-1 space-y-3 text-sm">
-        <div class="bg-luka-50 rounded-2xl p-3 text-xs font-bold text-slate-700 space-y-1"><p>1️⃣ መረጃዎን ያስገቡ → 🍽️ ሙሉ ሜኑውን ከፎቶ ጋር ይምረጡ</p><p>2️⃣ 💳 በቴሌብር/CBE ይክፈሉ → 📸 ደረሰኙን ያያይዙ</p><p>3️⃣ ✅ ካሸሩ ክፍያውን ሲያረጋግጥ ወዲያው ወደ 🍳 ኪችን እና ☕ ባሪስታ ይሄዳል</p></div>
+        <div class="bg-luka-50 rounded-2xl p-3 text-xs font-bold text-slate-700 space-y-1"><p>1️⃣ መረጃዎን ያስገቡ → 🍽️ ሜኑውን ይምረጡ (ወንበር መምረጫ የለውም)</p><p>2️⃣ 💳 በቴሌብር/CBE ይክፈሉ → 📸 ደረሰኙን ያያይዙ</p><p>3️⃣ ✅ አስተናጋጅ ትዕዛዝዎን ሲያረጋግጥ ብቻ ወደ 🍳 ኪችን እና ☕ ባሪስታ ይላካል</p></div>
         <div class="grid grid-cols-2 gap-1.5 bg-luka-100 p-1 rounded-2xl" role="group" aria-label="Delivery location type">
           <button type="button" id="deliv-mode-far" onclick="setDelivMode(false)" class="min-h-[44px] px-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -1357,8 +1362,8 @@ let sharedState = {
 };
 
 const I18N = {
-  am: { dock_waiter:'አስተናጋጅ', dock_bill:'ሂሳብ', dock_water:'ውሃ', dock_wheel:'ዕጣ ጨዋታ', dock_points:'ነጥቤ', deliv_title:'የቤት ዲሊቨሪ እዘዝ (Luka Delivery)', deliv_sub:'ከጠረጴዛ ትዕዛዝ ውጪ በቀጥታ ወደ ቤትዎ ይዘዙ', deliv_cta:'እዘዝ →', call_us:'ይደውሉልን', table:'ጠረጴዛ', people:'ሰው', note_btn:'ማሳሰቢያ' },
-  en: { dock_waiter:'Waiter', dock_bill:'Bill', dock_water:'Water', dock_wheel:'Lucky Draw', dock_points:'My Points', deliv_title:'Order Home Delivery (Luka Delivery)', deliv_sub:'Skip the table — order straight to your door', deliv_cta:'Order →', call_us:'Call us', table:'Table', people:'Guests', note_btn:'Note' }
+  am: { dock_waiter:'አስተናጋጅ', dock_bill:'ሂሳብ', dock_water:'ውሃ', dock_wheel:'ዕጣ ጨዋታ', dock_points:'ነጥቤ', deliv_title:'ቴካዌይ እዘዝ (Takeaway)', deliv_sub:'ያለ ጠረጴዛ ትዕዛዝ — አስተናጋጅ ሲያረጋግጥ ይዘጋጃል', deliv_cta:'እዘዝ →', call_us:'ይደውሉልን', table:'ጠረጴዛ', people:'ሰው', note_btn:'ማሳሰቢያ' },
+  en: { dock_waiter:'Waiter', dock_bill:'Bill', dock_water:'Water', dock_wheel:'Lucky Draw', dock_points:'My Points', deliv_title:'Order Takeaway (No Table)', deliv_sub:'Waiter confirms before Kitchen & Barista prepare', deliv_cta:'Order →', call_us:'Call us', table:'Table', people:'Guests', note_btn:'Note' }
 };
 function applyStaticLang() {
   document.documentElement.lang = currentLang;
@@ -1660,7 +1665,7 @@ function updateBadges() {
     kitchen: open.filter(o => kdsOk(o) && o.items.some(i => i.cat === 'food' && !i.ready)).length,
     barista: open.filter(o => kdsOk(o) && o.items.some(i => i.cat === 'drink' && !i.ready)).length,
     cashier: sharedState.alerts.filter(a => !a.seen).length,
-    waiter: open.reduce((s, o) => s + (o.table === 'Delivery' ? 0 : o.items.filter(i => i.ready && !i.served).length), 0) + sharedState.alerts.filter(a => a.kind === 'call' && !a.seen).length,
+    waiter: open.filter(o => o.waiterApproved === false).length + open.reduce((s, o) => s + (o.table === 'Delivery' ? 0 : o.items.filter(i => i.ready && !i.served).length), 0) + sharedState.alerts.filter(a => a.kind === 'call' && !a.seen).length,
     stock: Object.values(sharedState.inventory).filter(v => (v.store + v.bar + v.kitchen) <= v.min).length
   };
   Object.entries(cnt).forEach(([k, n]) => {
@@ -1701,7 +1706,7 @@ function initHeroSlider() {
       <div class="lk-art ${s.fit === 'cover' || hasReel ? 'cover' : ''} ${hasReel ? 'has-reel' : (s.fit === 'cover' && !s.video && s.fx !== 'none' ? 'ken' : '')} ${s.fx === 'shine' ? 'fx-shine' : ''}">
         ${s.plate ? `<img class="lk-frame-a" referrerpolicy="no-referrer" src="${s.plate}" alt="${alt}" />` : (s.video ? `<div style="position:absolute;inset:0;background:${s.stage}"></div>` : '<div style="position:absolute;inset:0;background:radial-gradient(900px 500px at 70% 20%,rgba(207,158,97,.28),transparent 60%),linear-gradient(160deg,#121826,#060911)"></div>')}
         ${hasReel ? `<img class="lk-frame-b" referrerpolicy="no-referrer" src="${s.plateB}" alt="${alt}" />` : ''}
-        ${s.video ? `<video ${idx === currentSlide ? `src="${s.video}" preload="auto"` : `data-src="${s.video}" preload="none"`} data-orig-src="${s.video}" ${s.poster ? `poster="${s.poster}"` : ''} autoplay muted playsinline webkit-playsinline></video>` : ''}
+        ${s.video ? `<video src="${s.video}" data-orig-src="${s.video}" preload="${idx === currentSlide ? 'auto' : 'metadata'}" ${s.poster ? `poster="${s.poster}"` : ''} autoplay muted loop playsinline webkit-playsinline></video>` : ''}
         ${motion}
       </div>
       <div class="lk-copy">
@@ -1728,6 +1733,7 @@ function initHeroSlider() {
         vid.style.opacity = '1';
         const art = el.querySelector('.lk-art');
         if (art) art.classList.add('video-on');
+        if (idx === currentSlide) upgradeHeroVideoPreloads();
         if (idx === currentSlide && vid.duration && isFinite(vid.duration)) {
           const d = document.querySelectorAll('#lkDashesHost .lk-dash')[idx];
           if (d) { d.style.setProperty('--lk-dur', `${Math.max(4, vid.duration + 0.6)}s`); }
@@ -1826,19 +1832,18 @@ function scheduleNextSlide(delayMs = 8200) {
   }, delayMs);
 }
 
-let heroPrefetchTimer = null;
-function idlePrefetchNextHeroVideo(idx) {
-  clearTimeout(heroPrefetchTimer);
-  heroPrefetchTimer = setTimeout(() => {
-    if (currentTab !== 'customer' || !HS.length) return;
-    const slides = document.querySelectorAll('#lkSlidesHost .lk-slide');
-    const nextIdx = (idx + 1) % slides.length;
-    const nv = slides[nextIdx]?.querySelector('video');
-    if (nv && !nv.getAttribute('src') && nv.dataset.src && !nv.dataset.dead) {
-      nv.preload = 'metadata';
-      nv.src = nv.dataset.src;
+let heroPrefetchDone = false;
+function upgradeHeroVideoPreloads() {
+  if (heroPrefetchDone) return;
+  heroPrefetchDone = true;
+  document.querySelectorAll('#lkSlidesHost video').forEach(v => {
+    if (!v.dataset.dead && v.preload !== 'auto') {
+      v.preload = 'auto';
+      if (v.readyState < 2 && v.getAttribute('src')) {
+        try { v.load(); } catch (_) {}
+      }
     }
-  }, 2800);
+  });
 }
 function activateSlideMedia(idx) {
   clearTimeout(reelPhaseTimer);
@@ -1855,21 +1860,30 @@ function activateSlideMedia(idx) {
     if (vid) {
       if (i === idx && !vid.dataset.dead) {
         hasVideo = true;
-        if (!vid.getAttribute('src') && vid.dataset.src) {
-          vid.preload = 'auto';
-          vid.src = vid.dataset.src;
-          vid.load();
+        vid.preload = 'auto';
+        if (!vid.getAttribute('src') && vid.dataset.origSrc) {
+          vid.src = vid.dataset.origSrc;
         }
         vid.style.display = '';
+        vid.style.opacity = '1';
         vid.muted = true;
         vid.defaultMuted = true;
         vid.setAttribute('muted', '');
         if (vid.readyState >= 1 && vid.currentTime > 0.15) { try { vid.currentTime = 0; } catch (_) {} }
-        const p = vid.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {
-          vid.style.opacity = '1';
-          scheduleNextSlide(9000);
-        });
+        const tryPlay = () => {
+          if (currentSlide !== idx || vid.dataset.dead) return;
+          const p = vid.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {
+            vid.style.opacity = '1';
+          });
+        };
+        if (vid.readyState >= 2) {
+          if (art) art.classList.add('video-on');
+          tryPlay();
+        } else {
+          vid.addEventListener('canplay', tryPlay, { once: true });
+          tryPlay();
+        }
       } else {
         setTimeout(() => { if (currentSlide !== i) vid.pause(); }, 950);
       }
@@ -1890,7 +1904,7 @@ function activateSlideMedia(idx) {
     else d.classList.remove('is-active');
   });
   scheduleNextSlide(hasVideo ? Math.max(durMs + 1500, 12000) : durMs);
-  if (currentTab === 'customer') idlePrefetchNextHeroVideo(idx);
+  if (currentTab === 'customer') setTimeout(upgradeHeroVideoPreloads, 1200);
 }
 
 function goToSlide(nextIdx) {
@@ -1909,6 +1923,11 @@ function browseHeroCategory(cat) { filterCategory(cat); document.getElementById(
 function parseCustomerTableInput(v) { if (v === 'Delivery') return 'Delivery'; const n = parseInt(v, 10); return (!isNaN(n) && n >= 1 && n <= 50) ? n : 'Takeaway'; }
 
 function changeCustomerTable(val) {
+  if (lockedTableRoute) {
+    customerTable = lockedTableRoute;
+    renderCustomerView();
+    return;
+  }
   customerTable = parseCustomerTableInput(val);
   isAddonMode = false;
   document.getElementById('table-mode-badge').textContent = customerTable === 'Takeaway' ? 'Takeaway' : `ጠረጴዛ #${customerTable}`;
@@ -2304,7 +2323,7 @@ let delivShot = '', deliveryApp = false, rejectPending = '', dispatchPick = {};
 let dmap = null, dmarker = null, delivDraft = { lat: null, lng: null }, addrAuto = true;
 const myDeliveries = () => { try { return JSON.parse(localStorage.getItem('luka_my_deliv') || '[]'); } catch (e) { return []; } };
 const setMyDeliveries = l => { try { localStorage.setItem('luka_my_deliv', JSON.stringify(l.slice(0, 10))); } catch (e) {} };
-const kdsOk = o => o.verify !== 'pending' && o.verify !== 'rejected' && o.status !== 'cancelled';
+const kdsOk = o => o.verify !== 'pending' && o.verify !== 'rejected' && o.status !== 'cancelled' && o.waiterApproved !== false;
 const isOpen = o => o.status !== 'paid' && o.status !== 'cancelled';
 const mapLink = c => c && c.lat != null ? `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(((c && c.address) || '') + ' Addis Ababa')}`;
 const dirLink = c => c && c.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}` : mapLink(c);
@@ -2401,14 +2420,14 @@ function startDeliveryMode() {
   customerTable = 'Delivery'; isAddonMode = false;
   toggleModal('modal-delivery', false); renderCustomerView();
   document.getElementById('menu-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  showToast(delivModeNear ? `ካፌው አካባቢ · ${shop} — የሚፈልጉትን ከሜኑው ይምረጡ` : '🛵 ዲሊቨሪ — የሚፈልጉትን ከሜኑው ይምረጡ');
+  showToast(delivModeNear ? `ካፌው አካባቢ · ${shop} — የሚፈልጉትን ከሜኑው ይምረጡ` : '🛍️ ቴካዌይ — የሚፈልጉትን ከሜኑው ይምረጡ');
 }
 function exitDeliveryMode() { customerTable = 'Takeaway'; renderCustomerView(); }
 
-// 0 payment check · 1 preparing · 2 ready (waiting for rider) · 3 on the way · 4 delivered
+// 0 payment/waiter check · 1 preparing · 2 ready · 3 on the way · 4 delivered
 function deliveryStage(o) {
   if (o.verify === 'rejected' || o.status === 'cancelled') return -1;
-  if (o.verify === 'pending') return 0;
+  if (o.waiterApproved === false || o.verify === 'pending') return 0;
   if (o.delivered || o.customerConfirmed) return 4;
   if (o.dispatch) return 3;
   if (o.items.every(i => i.ready)) return 2;
@@ -2423,24 +2442,31 @@ function riderCard(o) {
 function renderDeliveryBanner() {
   const dm = customerTable === 'Delivery';
   ['service-dock', 'table-bar'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', dm));
+  document.getElementById('home-deliv-cta')?.classList.toggle('hidden', !!lockedTableRoute || dm);
   if (dm) document.getElementById('waiter-widget')?.classList.add('hidden');
   const el = document.getElementById('delivery-banner');
   if (el) el.innerHTML = dm ? `<div class="bg-luka-950 text-white rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
-      <div class="min-w-0"><p class="font-extrabold flex items-center gap-2 flex-wrap"><span class="emo-tile">🛵</span><span>የዲሊቨሪ ትዕዛዝ</span>${delivInfo.nearby ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">ካፌው አካባቢ</span>' : ''}</p>
+      <div class="min-w-0"><p class="font-extrabold flex items-center gap-2 flex-wrap"><span class="emo-tile">🛍️</span><span>የቴካዌይ ትዕዛዝ (ያለ ጠረጴዛ)</span>${delivInfo.nearby ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">ካፌው አካባቢ</span>' : ''}</p>
         <p class="text-xs text-luka-200 mt-1.5">👤 ${escHtml(delivInfo.name)} · 📞 ${escHtml(delivInfo.phone)}</p>
         ${delivInfo.shop ? `<p class="text-xs font-extrabold text-luka-300 mt-0.5">ሱቅ/ቢሮ፡ ${escHtml(delivInfo.shop)}</p>` : ''}
         <p class="text-xs text-luka-200">📍 ${escHtml(delivInfo.address)}${delivInfo.lat != null ? ' 🗺️' : ''}</p>
-        <p class="text-[11px] text-luka-300 mt-1 font-bold">🍽️ ከታች ይምረጡ → 🛒 ቅርጫት → 💳 ይክፈሉ → 📸 ደረሰኝ ያያይዙ · ዲሊቨሪ ${DELIVERY_FEE} ETB</p></div>
+        <p class="text-[11px] text-luka-300 mt-1 font-bold">🍽️ ከታች ይምረጡ → 🛒 ቅርጫት → 💳 ይክፈሉ → አስተናጋጅ ሲያረጋግጥ ወደ ኪችን/ባሪስታ ይላካል</p></div>
       <div class="flex gap-2"><button onclick="openDeliveryStart()" class="h-10 px-3 rounded-xl bg-white/10 text-xs font-extrabold">✏️ ቀይር</button>${deliveryApp ? '' : '<button onclick="exitDeliveryMode()" class="h-10 px-3 rounded-xl bg-white/10 text-xs font-extrabold">✖️ ተው</button>'}</div></div>` : '';
   const tr = document.getElementById('delivery-tracker'); if (!tr) return;
   const mine = myDeliveries().map(id => sharedState.orders.find(o => o.id === id)).filter(o => o && !o.customerConfirmed && ((isOpen(o) && Date.now() - o.createdTs < 12 * 3600000) || (!isOpen(o) && Date.now() - (o.paidTs || o.cancelledTs || o.createdTs) < 6 * 3600000)));
-  const steps = ['💳 ክፍያ ማረጋገጫ', '👨‍🍳 በዝግጅት', '✅ ዝግጁ', '🛵 በመንገድ', '🏠 ደርሷል'];
+  const steps = ['⏳ ማረጋገጫ', '👨‍🍳 በዝግጅት', '✅ ዝግጁ', '🛵 በመንገድ', '🏠 ደርሷል'];
   tr.innerHTML = mine.map(o => {
     const st = deliveryStage(o);
     if (st < 0) return `<div class="bg-red-50 ring-2 ring-red-200 rounded-2xl p-4 mb-4 text-sm font-bold text-red-800 flex justify-between items-start gap-2"><span>❌ ${o.id} — ${o.cancelReason === 'customer' ? '↩️ ትዕዛዝዎን ሰርዘዋል' : (o.cancelReason === 'cashier' || o.cancelReason === 'stale') ? 'ትዕዛዙ በካፌው ተዘግቷል' : 'ክፍያው አልተረጋገጠም፣ ትዕዛዙ ተሰርዟል'}። እባክዎ ካስፈለገ ይደውሉልን 📞 <a class="underline" href="tel:0911438596">0911438596</a></span><button onclick="closeDeliveryCard('${o.id}')" class="w-8 h-8 rounded-full bg-white font-bold shrink-0">✕</button></div>`;
-    const msg = ['⏳ ካሸሩ ደረሰኝዎን እያረጋገጠ ነው — እንደተረጋገጠ ዝግጅት ይጀመራል።', '👨‍🍳 ክፍያዎ ተረጋግጧል — ትዕዛዝዎ እየተዘጋጀ ነው።', '✅ ትዕዛዝዎ ዝግጁ ነው — ሞተረኛ እየተመደበ ነው።', '🛵 ሞተረኛው ወደ እርስዎ እየመጣ ነው።', '🏠 ትዕዛዝዎ ደርሷል — እባክዎ ያረጋግጡ።'][st];
+    const msg = [
+      o.waiterApproved === false ? '⏳ ትዕዛዝዎ ደርሷል — አስተናጋጅ ሲያረጋግጥ ወደ ኪችንና ባሪስታ ይላካል።' : '⏳ ካሸሩ ደረሰኝዎን እያረጋገጠ ነው — እንደተረጋገጠ ዝግጅት ይጀመራል።',
+      '👨‍🍳 ትዕዛዝዎ ተረጋግጧል — እየተዘጋጀ ነው።',
+      '✅ ትዕዛዝዎ ዝግጁ ነው!',
+      '🛵 ትዕዛዝዎ በመንገድ ላይ ነው።',
+      '🏠 ትዕዛዝዎ ደርሷል — እባክዎ ያረጋግጡ።'
+    ][st];
     return `<div class="bg-white rounded-2xl p-4 mb-4 shadow-sm border border-slate-200/70">
-      <div class="flex justify-between items-center gap-2"><p class="font-extrabold text-sm text-luka-950">🛵 ${o.id} · ${calculateOrderTotals(o).combinedTotal} ETB</p><span class="flex items-center gap-2">${timerHtml(o.createdTs, 0)}<button onclick="closeDeliveryCard('${o.id}')" title="ደብቅ" class="w-7 h-7 rounded-full bg-luka-50 border border-slate-200 text-xs font-bold">✕</button></span></div>
+      <div class="flex justify-between items-center gap-2"><p class="font-extrabold text-sm text-luka-950">🛍️ ${o.id} · ${calculateOrderTotals(o).combinedTotal} ETB</p><span class="flex items-center gap-2">${timerHtml(o.createdTs, 0)}<button onclick="closeDeliveryCard('${o.id}')" title="ደብቅ" class="w-7 h-7 rounded-full bg-luka-50 border border-slate-200 text-xs font-bold">✕</button></span></div>
       <p class="text-xs text-slate-600 mt-1">${o.items.map(i => `${i.qty}x ${escHtml(i.am)}`).join(' · ')}</p>
       <div class="grid grid-cols-5 gap-1 mt-3">${steps.map((l, k) => `<div class="text-center"><div class="h-1.5 rounded-full ${k <= st ? (k === st && st < 4 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-600') : 'bg-slate-200'}"></div><p class="text-[9px] sm:text-[10px] font-extrabold mt-1 leading-tight ${k <= st ? 'text-luka-950' : 'text-slate-400'}">${l}</p></div>`).join('')}</div>
       <p class="text-[12px] font-bold ${st === 0 ? 'text-amber-700' : 'text-slate-700'} mt-2">${msg}</p>
@@ -2498,17 +2524,18 @@ function submitDeliveryCart() {
   const items = entries.map(([id, qty]) => { const m = menu.find(x => x.id === id); return { uid: `dl_${id}_${now}_${Math.random().toString(36).slice(2, 5)}`, id, am: m.am, en: m.en, cat: m.cat, price: m.price, qty, ready: false, served: false, ts: now }; });
   const note = (document.getElementById('order-note')?.value || '').trim();
   const shopTag = delivInfo.shop ? ` [ሱቅ: ${delivInfo.shop}]` : '';
-  const ord = { id: `DELIV-${Math.floor(1000 + Math.random() * 9000)}`, table: 'Delivery', source: delivInfo.nearby ? 'Luka Delivery · Nearby' : 'Luka Delivery', status: 'active', verify: 'pending', prepaid: true,
+  const ord = { id: `TAW-${Math.floor(1000 + Math.random() * 9000)}`, table: 'Delivery', orderType: 'takeaway', source: delivInfo.nearby ? 'Luka Takeaway · Nearby' : 'Luka Takeaway', status: 'active', verify: 'pending', waiterApproved: false, prepaid: true,
     items, pendingItems: [], tip: Number(selectedTip), deliveryFee: DELIVERY_FEE, customer: { ...delivInfo }, phone: delivInfo.phone, phones: [delivInfo.phone],
     note: `${delivInfo.name}${shopTag} (${delivInfo.phone}) — ${delivInfo.address}${note ? ' | ' + note : ''}`, shot: delivShot, createdAt: nowTime(), createdTs: now };
   ord.total = calculateOrderTotals(ord).confirmedTotal;
   sharedState.orders.unshift(ord);
-  pushAlert('customer', `🛵💳 አዲስ ዲሊቨሪ ${ord.id} — ${ord.total} ETB · ${delivInfo.name}${shopTag} · ክፍያ ማረጋገጫ ይጠብቃል`, 'verify');
+  pushAlert('waiter', `🛍️ አዲስ ቴካዌይ ${ord.id} — ${ord.total} ETB · ${delivInfo.name}${shopTag} · ማረጋገጫ ይጠብቃል!`, 'call');
+  pushAlert('customer', `🛍️💳 አዲስ ቴካዌይ ${ord.id} — ${ord.total} ETB · ${delivInfo.name}${shopTag} · የአስተናጋጅ ማረጋገጫ ይጠብቃል`, 'verify');
   setMyDeliveries([ord.id, ...myDeliveries()]);
   cart = {}; selectedTip = 0; delivShot = ''; syncNoteInputs('');
   toggleModal('modal-cart', false); pushStateToFirebase(); renderAllViews();
   window.scrollTo({ top: document.getElementById('delivery-tracker')?.offsetTop - 120 || 0, behavior: 'smooth' });
-  showToast('✅ ትዕዛዝዎ ተልኳል — ካሸሩ ክፍያውን ሲያረጋግጥ ዝግጅት ይጀመራል');
+  showToast('✅ ቴካዌይ ትዕዛዝዎ ተልኳል — አስተናጋጅ ሲያረጋግጥ ወደ ኪችን/ባሪስታ ይላካል');
 }
 
 // ---- cashier: verify receipt → kitchen/barista · riders · dispatch · delivered
@@ -2972,8 +2999,51 @@ function copyLapsed() {
 }
 
 // ==================== 11. WAITER (hand-off with password) ====================
+function confirmTakeawayByWaiter(id) {
+  const o = sharedState.orders.find(x => x.id === id);
+  if (!o) return;
+  o.waiterApproved = true;
+  o.waiterApprovedAt = nowTime();
+  o.waiterApprovedTs = Date.now();
+  if (o.verify === 'pending') { o.verify = 'ok'; o.verifiedAt = nowTime(); o.verifiedTs = Date.now(); }
+  o.items.forEach(i => { i.ts = Date.now(); });
+  const to = [o.items.some(i => i.cat === 'food') ? '🍳 ኪችን' : '', o.items.some(i => i.cat === 'drink') ? '☕ ባሪስታ' : ''].filter(Boolean).join(' + ');
+  pushAlert('waiter', `✅ ቴካዌይ ${o.id} በአስተናጋጅ ተረጋግጧል → ${to}`);
+  pushAlert('customer', `✅ ${o.id} ተረጋግጧል — ወደ ${to} ተልኳል`);
+  pushStateToFirebase(); renderAllViews();
+  showToast(`✓ ${o.id} ተረጋግጧል — ወደ ${to} ተልኳል!`);
+}
+function cancelTakeawayByWaiter(id) {
+  const o = sharedState.orders.find(x => x.id === id);
+  if (!o) return;
+  o.waiterApproved = false; o.verify = 'rejected'; o.status = 'cancelled'; o.cancelReason = 'waiter'; o.cancelledAt = nowTime(); o.cancelledTs = Date.now();
+  pushAlert('customer', `❌ ${o.id} በአስተናጋጅ ተሰርዟል`);
+  pushStateToFirebase(); renderAllViews();
+  showToast(`${o.id} ተሰርዟል`);
+}
 function renderWaiter() {
   updateWaiterTableStatus();
+  const pendTaw = sharedState.orders.filter(o => isOpen(o) && o.waiterApproved === false);
+  const tawWrap = document.getElementById('w-takeaway-wrap'), tawEl = document.getElementById('w-takeaway-pending');
+  if (tawWrap && tawEl) {
+    tawWrap.classList.toggle('hidden', pendTaw.length === 0);
+    tawEl.innerHTML = pendTaw.map(o => `<div class="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <p class="font-extrabold text-sm text-luka-950">🛍️ ${o.id} · ${calculateOrderTotals(o).combinedTotal} ETB</p>
+          <p class="text-[11px] font-bold text-slate-700">${escHtml((o.customer && o.customer.name) || '')}${(o.customer && o.customer.phone) ? ' · ' + escHtml(o.customer.phone) : ''}</p>
+          ${o.customer && o.customer.shop ? `<p class="text-[11px] font-extrabold text-luka-600">ሱቅ/ቢሮ፡ ${escHtml(o.customer.shop)}</p>` : ''}
+        </div>
+        <span class="text-[10px] font-bold text-amber-800">${o.createdAt}</span>
+      </div>
+      <p class="text-xs font-semibold text-slate-800">${o.items.map(i => `${i.qty}x ${escHtml(i.am)}`).join(' · ')}</p>
+      ${o.shot ? `<button type="button" onclick="viewShot('${o.id}')" class="text-[11px] font-extrabold underline text-luka-600">የክፍያ ደረሰኝ እይ</button>` : ''}
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" onclick="confirmTakeawayByWaiter('${o.id}')" class="col-span-2 h-10 rounded-xl bg-emerald-700 text-white font-extrabold text-xs">✓ አረጋግጥና ወደ ኪችን/ባሪስታ ላክ</button>
+        <button type="button" onclick="cancelTakeawayByWaiter('${o.id}')" class="h-10 rounded-xl bg-white border border-red-200 text-red-600 font-extrabold text-xs">ሰርዝ</button>
+      </div>
+    </div>`).join('');
+  }
   document.getElementById('w-waiter-chips').innerHTML = sharedState.waiters.map(w => `<span class="px-3 py-1 rounded-xl bg-luka-50 border border-slate-200 text-xs font-extrabold">${escHtml(w.name)}</span>`).join('');
   const q = wQuery.trim().toLowerCase();
   document.getElementById('w-list').innerHTML = getEffectiveMenuItems(false).filter(m => !q || (m.am + ' ' + m.en).toLowerCase().includes(q)).map(m => `
@@ -4456,11 +4526,23 @@ function renderStepper(o) {
   const labels = currentLang === 'am' ? ['ተቀብለናል', 'በዝግጅት ላይ', 'ዝግጁ', 'ደርሷል'] : ['Received', 'Preparing', 'Ready', 'Served'];
   return `<div class="grid grid-cols-4 gap-1.5 mt-3">${labels.map((l, k) => `<div class="text-center"><div class="h-1.5 rounded-full ${k < st ? 'bg-emerald-600' : 'bg-slate-200'}"></div><p class="text-[10px] font-extrabold mt-1 ${k < st ? 'text-emerald-800' : 'text-slate-400'}">${l}</p></div>`).join('')}</div>`;
 }
-// Table dropdown shows which tables are taken (locked until the cashier closes the bill)
+// Table dropdown shows which tables are taken (and locks strictly to the scanned table when opened via #customer-tN)
 function renderTableSelect() {
   const sel = document.getElementById('customer-table-select');
-  if (!sel || document.activeElement === sel) return;
-  sel.innerHTML = (customerTable === 'Delivery' ? '<option value="Delivery">🛵 Delivery</option>' : '') + `<option value="Takeaway">🛍️ Takeaway</option>` + CAFE_TABLES.map(t => {
+  const badge = document.getElementById('table-mode-badge');
+  if (!sel) return;
+  if (lockedTableRoute) {
+    sel.classList.add('hidden');
+    if (badge) {
+      badge.className = 'inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-luka-950 text-luka-300 font-extrabold text-xs';
+      badge.textContent = `🔒 ${currentLang === 'am' ? 'ጠረጴዛ' : 'Table'} #${lockedTableRoute}`;
+    }
+    return;
+  }
+  sel.classList.remove('hidden');
+  if (badge) { badge.className = 'hidden'; }
+  if (document.activeElement === sel) return;
+  sel.innerHTML = (customerTable === 'Delivery' ? '<option value="Delivery">🛍️ Takeaway</option>' : '') + `<option value="Takeaway">🛍️ Takeaway</option>` + CAFE_TABLES.map(t => {
     const occ = !!getActiveTableOrder(t.id);
     return `<option value="${t.id}">${occ ? '🔒 ' : ''}${currentLang === 'am' ? 'ጠረጴዛ' : 'Table'} #${t.id}${occ ? (currentLang === 'am' ? ' (ተይዟል)' : ' (taken)') : ''}</option>`;
   }).join('');
@@ -4766,7 +4848,7 @@ function deleteMenuItem(id) {
 // ---- Separate links per window (each tablet opens only its own page)
 const WINDOWS = [
   ['customer', '📱', 'የደንበኛ ሜኑ'],
-  ['delivery', '🛵', 'ዲሊቨሪ አፕ'],
+  ['takeaway', '🛍️', 'ቴካዌይ ማዘዣ'],
   ['download', '📲', 'ዲሊቨሪ አፕ ማውረጃ'],
   ['feedback', '⭐', 'አስተያየት መስጫ'],
   ['kitchen', '🍳', 'ኪችን'],
@@ -4776,7 +4858,7 @@ const WINDOWS = [
   ['live', '📊', 'ቀጥታ ክትትል'],
   ['stock', '📦', 'ክምችት እና ወጪ']
 ];
-let soloTab = '', qrFilter = 'all', qrPngCache = {}, fbStars = 0, fbTable = '', fbDone = false;
+let soloTab = '', lockedTableRoute = null, qrFilter = 'all', qrPngCache = {}, fbStars = 0, fbTable = '', fbDone = false;
 function pageLink(h) { return location.href.split('#')[0] + '#' + h; }
 function renderLinks() {
   const el = document.getElementById('lk-links'); if (!el || el.dataset.done) return;
@@ -4804,7 +4886,7 @@ function openQrCenter() {
   else { document.getElementById('live-qr-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 
-// ---- Branded QR Code PNG Generator (100% client-side, works offline & on GitHub Pages)
+// ---- Branded QR Code PNG Generator (customer-facing ONLY — no staff QRs)
 function qrCatalog() {
   const tables = CAFE_TABLES.map(t => ({
     key: `t${t.id}`, group: 'tables', hash: `customer-t${t.id}`,
@@ -4813,19 +4895,11 @@ function qrCatalog() {
   }));
   const customerApps = [
     { key: 'menu', group: 'apps', hash: 'customer', title: 'የሉካ ካፌ ሜኑ', subtitle: 'ስካን ያድርጉና ሜኑውን ይመልከቱ', file: 'luka-menu-qr.png' },
-    { key: 'delivery', group: 'apps', hash: 'delivery', title: 'ሉካ ዲሊቨሪ አፕ', subtitle: 'ስካን ያድርጉና ዲሊቨሪ ይዘዙ', file: 'luka-delivery-qr.png' },
+    { key: 'takeaway', group: 'apps', hash: 'takeaway', title: 'ቴካዌይ ማዘዣ', subtitle: 'ስካን ያድርጉና ቴካዌይ ይዘዙ', file: 'luka-takeaway-qr.png' },
     { key: 'download', group: 'apps', hash: 'download', title: 'ዲሊቨሪ አፕ ማውረጃ', subtitle: 'ስካን ያድርጉና አፑን በስልክዎ ያውርዱ', file: 'luka-delivery-download-qr.png' },
     { key: 'feedback', group: 'apps', hash: 'feedback', title: 'አስተያየት መስጫ', subtitle: 'ስካን ያድርጉና አስተያየት እና ደረጃ ይስጡ', file: 'luka-feedback-qr.png' }
   ];
-  const staff = [
-    { key: 'kitchen', group: 'staff', hash: 'kitchen', title: 'ኪችን', subtitle: 'Kitchen KDS', file: 'luka-kitchen-qr.png' },
-    { key: 'barista', group: 'staff', hash: 'barista', title: 'ባሪስታ', subtitle: 'Barista KDS', file: 'luka-barista-qr.png' },
-    { key: 'cashier', group: 'staff', hash: 'cashier', title: 'ካሸር', subtitle: 'Cashier Desk', file: 'luka-cashier-qr.png' },
-    { key: 'waiter', group: 'staff', hash: 'waiter', title: 'አስተናጋጅ', subtitle: 'Waiter POS', file: 'luka-waiter-qr.png' },
-    { key: 'live', group: 'staff', hash: 'live', title: 'ቀጥታ ክትትል', subtitle: 'Live Control Room', file: 'luka-live-qr.png' },
-    { key: 'stock', group: 'staff', hash: 'stock', title: 'ክምችት እና ወጪ', subtitle: 'Stock & Costs', file: 'luka-stock-qr.png' }
-  ];
-  return [...customerApps, ...tables, ...staff];
+  return [...customerApps, ...tables];
 }
 function makeQrPngDataUrl(url, title, subtitle) {
   const cacheKey = `${url}|${title}|${subtitle}`;
@@ -4941,7 +5015,7 @@ function renderQrCenter(targetId, force = false) {
   el.dataset.sig = sig;
   const all = qrCatalog();
   const list = qrFilter === 'all' ? all : all.filter(x => x.group === qrFilter);
-  const filters = [['all', 'ሁሉም (' + all.length + ')'], ['apps', 'ዲሊቨሪ እና አስተያየት'], ['tables', 'ጠረጴዛዎች 1–20'], ['staff', 'የሰራተኛ ገጾች']];
+  const filters = [['all', 'ሁሉም (' + all.length + ')'], ['apps', 'ቴካዌይ፣ አፕ እና አስተያየት'], ['tables', 'ጠረጴዛዎች 1–20']];
   el.innerHTML = `<div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -4991,20 +5065,18 @@ function renderDownloadStandalone() {
       </div>
       ${installed ? `<div class="bg-emerald-600/25 border border-emerald-400/40 rounded-2xl p-3.5 text-sm font-extrabold text-emerald-100">አፑ በስልክዎ ላይ ተጭኗል!</div>` : `
       <div class="grid grid-cols-1 gap-2.5 pt-1">
-        <button type="button" onclick="installApp('android')" class="h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-lg transition">Android (Chrome) ላይ አውርድ</button>
-        <button type="button" onclick="installApp('ios')" class="h-14 rounded-2xl bg-white text-luka-950 hover:bg-luka-50 font-black text-base shadow-lg transition">iPhone (Safari) ላይ አውርድ</button>
+        <button type="button" onclick="installApp('android')" class="h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-lg transition">አፑን አውርድ — Android</button>
+        <button type="button" onclick="installApp('ios')" class="h-14 rounded-2xl bg-white text-luka-950 hover:bg-luka-50 font-black text-base shadow-lg transition">አፑን አውርድ — iPhone</button>
       </div>`}
-      <a href="${escHtml(pageLink('delivery'))}" class="block w-full h-12 rounded-2xl brand-gradient-gold text-luka-950 font-black text-sm grid place-items-center shadow-md">ቀጥታ ዲሊቨሪ ትዕዛዝ ጀምር</a>
     </div>
     <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/70 space-y-3">
       <h2 class="text-sm font-black text-luka-950">እንዴት በስልክዎ ስክሪን ላይ ይቀመጣል?</h2>
       <div class="space-y-2 text-xs font-bold text-slate-700">
-        <div class="bg-luka-50 rounded-2xl p-3"><strong class="text-emerald-800">Android:</strong> በ Chrome ከፍተው ከላይ “Install app” ወይም ሶስት ነጥብ → “Add to Home screen” ይንኩ።</div>
+        <div class="bg-luka-50 rounded-2xl p-3"><strong class="text-emerald-800">Android:</strong> በ Chrome ከፍተው “Install app” ወይም ሶስት ነጥብ → “Add to Home screen” ይንኩ።</div>
         <div class="bg-luka-50 rounded-2xl p-3"><strong class="text-luka-950">iPhone:</strong> በ Safari ከፍተው Share → “Add to Home Screen” → “Add” ይንኩ።</div>
       </div>
-      <div class="flex items-center justify-between pt-2 border-t text-xs font-extrabold">
+      <div class="text-center pt-2 border-t text-xs font-extrabold">
         <a href="tel:0911438596" class="text-luka-600">0911 438 596</a>
-        <a href="${escHtml(pageLink('customer'))}" class="text-slate-600 underline">ወደ ሜኑ ተመለስ</a>
       </div>
     </div>`;
 }
@@ -5090,19 +5162,22 @@ function renderFeedbackStandalone(force = false) {
 
 function applyRoute() {
   const h = decodeURIComponent(location.hash.slice(1));
-  const m = h.match(/^(customer|delivery|download|feedback|kitchen|barista|cashier|waiter|live|stock)(?:-t(\d+))?$/);
+  const m = h.match(/^(customer|delivery|takeaway|download|feedback|kitchen|barista|cashier|waiter|live|stock)(?:-t(\d+))?$/);
   if (!m) return false;
-  const delivery = m[1] === 'delivery';
-  if (delivery) deliveryApp = true;
-  soloTab = delivery ? 'customer' : m[1];
+  const takeaway = m[1] === 'delivery' || m[1] === 'takeaway';
+  if (takeaway) deliveryApp = true;
+  soloTab = takeaway ? 'customer' : m[1];
   document.body.classList.add('solo');
-  if (m[2]) {
+  if (m[1] === 'customer' && m[2]) {
+    lockedTableRoute = parseCustomerTableInput(m[2]);
+    customerTable = lockedTableRoute;
+  } else if (m[2]) {
     if (m[1] === 'feedback') fbTable = String(parseCustomerTableInput(m[2]));
     else customerTable = parseCustomerTableInput(m[2]);
   }
-  const w = WINDOWS.find(x => x[0] === m[1]); if (w) document.title = `${w[2]} · ሉካ ካፌ`;
+  const w = WINDOWS.find(x => x[0] === (m[1] === 'delivery' ? 'takeaway' : m[1])); if (w) document.title = `${w[2]} · ሉካ ካፌ`;
   switchTab(soloTab);
-  if (delivery) { if (delivInfo.name && normPhone(delivInfo.phone)) { customerTable = 'Delivery'; renderCustomerView(); } else setTimeout(openDeliveryStart, 350); }
+  if (takeaway) { if (delivInfo.name && normPhone(delivInfo.phone)) { customerTable = 'Delivery'; renderCustomerView(); } else setTimeout(openDeliveryStart, 350); }
   return true;
 }
 window.addEventListener('hashchange', () => location.reload());
@@ -5225,7 +5300,8 @@ function downloadWordReport() { openReports(); }
 
 // ==================== 18. STAFF LOCK (optional PIN for staff windows) ====================
 let staffUnlocked = (() => { try { return sessionStorage.getItem('luka_staff_ok') === '1'; } catch (e) { return false; } })(), pendingTab = '';
-function needsStaffPin(tab) { const p = (sharedState.settings || {}).staffPin; return !!p && tab !== 'customer' && !staffUnlocked; }
+const STAFF_TABS = new Set(['kitchen', 'barista', 'cashier', 'waiter', 'live', 'stock']);
+function needsStaffPin(tab) { const p = (sharedState.settings || {}).staffPin; return !!p && STAFF_TABS.has(tab) && !staffUnlocked; }
 function askStaffPin(tab) { pendingTab = tab; document.getElementById('staff-pin').value = ''; document.getElementById('staff-err').classList.add('hidden'); toggleModal('modal-staff', true); setTimeout(() => document.getElementById('staff-pin').focus(), 50); }
 function confirmStaffPin() {
   if (val('staff-pin') !== String(sharedState.settings.staffPin)) { document.getElementById('staff-err').classList.remove('hidden'); return; }
